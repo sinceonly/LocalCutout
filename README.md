@@ -89,6 +89,12 @@ If LocalCutout saves you time, star the project or share a reproducible issue. P
 
 © 2026 plxsd · LocalCutout
 
+**Made with love by plxsd.**
+
+如果 LocalCutout 帮你节省了时间，欢迎请我喝杯咖啡，支持项目持续更新。
+
+If LocalCutout saves you time, consider buying me a coffee to support future development.
+
 <details>
 <summary>♡ 打赏 / Support plxsd</summary>
 
