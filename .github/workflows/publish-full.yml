@@ -44,8 +44,11 @@ jobs:
           python package_panel.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path LocalCutout-PS-1.8.ccx)) { throw "Panel package missing" }
+          $scriptText = Get-Content installer/localcutout-upgrade.nsi -Raw
+          $scriptText = [regex]::Replace($scriptText, '"\.\./[^"]+"', { param($m) $m.Value.Replace('/', '\') })
+          [IO.File]::WriteAllText((Join-Path $PWD 'installer/full-windows.nsi'), $scriptText)
           Push-Location installer
-          & "C:/Program Files (x86)/NSIS/makensis.exe" /NOCD /V2 localcutout-upgrade.nsi
+          & "C:/Program Files (x86)/NSIS/makensis.exe" /NOCD /V2 full-windows.nsi
           $buildExit = $LASTEXITCODE
           Pop-Location
           if ($buildExit -ne 0) { exit $buildExit }
