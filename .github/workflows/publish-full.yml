@@ -1,4 +1,5 @@
 name: Build and publish full Windows installer
+# Includes optional click-to-open support; never shown automatically.
 on:
   push:
     paths:

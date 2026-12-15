@@ -47,11 +47,9 @@ VIAddVersionKey /LANG=1033 "CompanyName" "plxsd"
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "LocalCutout is installed"
 !define MUI_FINISHPAGE_TEXT "Created by plxsd.$\r$\nKeep LocalCutout running while using Photoshop.$\r$\n$\r$\nFor Photoshop 25 or later, select the plugin option below and confirm in Creative Cloud."
-!ifdef SUPPORT_URL
 !define MUI_FINISHPAGE_LINK "Support plxsd"
-!define MUI_FINISHPAGE_LINK_LOCATION "${SUPPORT_URL}"
+!define MUI_FINISHPAGE_LINK_LOCATION "$INSTDIR\support.html"
 !define MUI_FINISHPAGE_LINK_COLOR "267E68"
-!endif
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Launch LocalCutout"
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
@@ -225,6 +223,8 @@ Section "LocalCutout and runtime" SEC_MAIN
     backup_done:
   ${EndIf}
   File "../LocalCutout-PS-1.8.ccx"
+  File "../history-beta/LocalCutout-History/support.html"
+  File "../plugin/support-qr.png"
   Delete "$INSTDIR\LocalCutout-PS-1.6.ccx"
   Delete "$INSTDIR\LocalCutout-PS-1.7.ccx"
   ; Runtime and Python dependencies are embedded; the model is separate.
@@ -346,6 +346,8 @@ Section "Uninstall"
   RMDir /r "$INSTDIR\runtime"
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\__pycache__"
+  Delete "$INSTDIR\support.html"
+  Delete "$INSTDIR\support-qr.png"
   Delete "$INSTDIR\LocalCutout-PS-1.8.ccx"
   Delete "$INSTDIR\Launch.vbs"
   Delete "$INSTDIR\launcher.ps1"

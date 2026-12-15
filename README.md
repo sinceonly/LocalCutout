@@ -55,7 +55,7 @@ LocalCutout 是一款面向设计工作的本地抠图工具。可以直接在 P
 
 本项目使用 rembg、BiRefNet、IS-Net 和 ONNX Runtime，底层模型属于第三方成果，详见 [第三方说明](history-beta/LocalCutout-History/THIRD_PARTY_NOTICES.md)。源码不包含 Windows 运行环境或模型权重。
 
-如果这个工具帮你节省了时间，欢迎 Star 或提交问题反馈。提交日志前请去掉私人图片、路径、配对码等信息。赞助入口尚未配置。
+如果这个工具帮你节省了时间，欢迎 Star 或提交问题反馈。提交日志前请去掉私人图片、路径、配对码等信息。点击下方“打赏 / Support plxsd”可查看收款码。
 
 ---
 
@@ -88,3 +88,14 @@ LocalCutout uses rembg, BiRefNet, IS-Net and ONNX Runtime. The underlying models
 If LocalCutout saves you time, star the project or share a reproducible issue. Please remove private images, paths and pairing codes from reports.
 
 © 2026 plxsd · LocalCutout
+
+<details>
+<summary>♡ 打赏 / Support plxsd</summary>
+
+谢谢你的打赏～
+
+Thank you for your support!
+
+<img src="plugin/support-qr.png" alt="WeChat support QR code" width="300">
+
+</details>

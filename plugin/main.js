@@ -13,7 +13,7 @@ try{chinese=localStorage.getItem('lc-lang')==='zh'}catch(e){}
 function LC(en,zh){return chinese?zh:en}
 function serverText(s){return chinese?messageText(s):s}
 function renderLanguage(){
- const names={probe:['Check connection','检测本机连接'],tip:['Right-click the LocalCutout tray icon → Copy Photoshop pairing code','右键 LocalCutout 托盘图标 → 复制 Photoshop 配对码'],pair:['Connect','连接本机引擎'],force:['AI only','仅用 AI 精抠'],go:['Remove background','一键抠图'],stop:['Cancel batch','取消当前批次'],note:['CPU · Editable mask','本机 CPU · 可编辑蒙版'],connect:['Pair again','重新配对'],lang:['中文','English']};
+ const names={support:['Support plxsd','打赏 plxsd'],probe:['Check connection','检测本机连接'],tip:['Right-click the LocalCutout tray icon → Copy Photoshop pairing code','右键 LocalCutout 托盘图标 → 复制 Photoshop 配对码'],pair:['Connect','连接本机引擎'],force:['AI only','仅用 AI 精抠'],go:['Remove background','一键抠图'],stop:['Cancel batch','取消当前批次'],note:['CPU · Editable mask','本机 CPU · 可编辑蒙版'],connect:['Pair again','重新配对'],lang:['中文','English']};
  for(const id of Object.keys(names))if($(id))$(id).textContent=names[id][chinese?1:0];
  if($('code').setAttribute)$('code').setAttribute('placeholder',LC('Paste 32-character code','粘贴 32 位配对码'));
 }
@@ -227,3 +227,7 @@ $('lang').addEventListener('click',()=>{
  if($('probe').style.display!=='none')detect();
 });
 (async()=>{try{let v=await vault.getItem('ps-key');if(v)key=typeof v==='string'?v:String.fromCharCode(...v)}catch(_){}await detect()})();
+
+// Only explicit clicks reveal the QR code; no startup or task hooks.
+$('support').addEventListener('click',()=>{$('support-popup').style.display='block'});
+$('support-close').addEventListener('click',()=>{$('support-popup').style.display='none'});
