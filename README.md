@@ -31,7 +31,7 @@ LocalCutout 是一款面向设计工作的本地抠图工具。可以直接在 P
 4. 打开 Photoshop 的 **插件 → LocalCutout**。右键系统托盘的 LocalCutout 图标，选择复制 Photoshop 配对码，在五分钟内粘贴到插件并连接。
 5. 使用 **RGB、8 位**文档，选中可见、无现有蒙版或效果的普通像素图层，点击 **一键抠图 / Remove background**。
 
-**下载说明：当前仓库已上传源码，尚未提供 Releases 安装包。GitHub 的 Code → Download ZIP 下载的是源码，不能直接当作安装程序运行。安装包发布后将在这里补充下载入口。**
+**下载入口：[Releases 安装与升级包](https://github.com/sinceonly/LocalCutout/releases)。当前 1.8 附件为升级包，需要已安装 1.7；全新电脑不能直接使用升级包。Code → Download ZIP 仅下载源码。**
 
 ### 浏览器批量处理
 
