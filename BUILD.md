@@ -11,25 +11,14 @@ py -3.12 -m venv .venv
 
 Tests additionally require pytest and httpx. Browser integration checks require Playwright with Chromium. Run from history-beta/LocalCutout-History: `python -m pytest tests`. From the root use `node test-panel.cjs` for Photoshop mocks.
 
-## Windows installer
+## Full Windows installer / Windows 完整安装包
 
-Use NSIS 3 Unicode and Python 3.12. The update targets compatible existing runtimes and cannot be installed from scratch.
+For a new PC, download the [Setup ZIP](https://github.com/sinceonly/LocalCutout/releases/tag/v2.0.8-beta). Do not use the GitHub source archive.
 
-```powershell
-py -3.12 package_panel.py
-makensis -DUPGRADE_ONLY installer/localcutout-upgrade.nsi
-```
+新电脑请下载 [Setup 完整安装包](https://github.com/sinceonly/LocalCutout/releases/tag/v2.0.8-beta)，无需安装旧版本。GitHub 自动生成的源码包不能直接安装。
 
-For a full build, put the Windows embedded Python distribution, wheels and VC runtime matching RUNTIME_MANIFEST.json in history-beta/LocalCutout-History/runtime. Include licenses. Omit -DUPGRADE_ONLY. Never commit this directory.
+The [Windows workflow](.github/workflows/publish-full.yml) is the build reference. Use a clean checkout, Python 3.12.10 x64, Visual Studio x64 CRT and OpenMP redistributables, Node and NSIS 3. Run `python scripts/build_runtime.py` to verify the embedded Python and pinned wheel hashes and bundle the redistributables. Run `python package_panel.py`, then compile as shown in the workflow without `UPGRADE_ONLY`. Do not commit the runtime or model files.
 
-To enable voluntary support, pass -DSUPPORT_URL=https://... with the creator's verified public HTTPS donation page before the NSIS script path. Without a URL the link is hidden. Changing the display name does not require replacing the existing Photoshop plugin ID.
+Before publishing, the workflow tests the application and panel mocks, installs the EXE on a disposable Windows runner, starts the installed web service, verifies the CCX archive, downloads the default model, checks a CPU-generated PNG and tests uninstall with retained data. Do not run the install/uninstall test on your daily workstation.
 
-## Full release build / 完整安装包构建
-
-The `Build and publish full Windows installer` GitHub Actions workflow assembles a fresh Windows x64 runtime, checks Python and wheel hashes against RUNTIME_MANIFEST.json, runs application tests and panel mocks, checks runtime imports, and compiles the full NSIS installer. The first model download still needs internet access.
-
-完整安装包在 Windows runner 上构建：校验 Python 与依赖哈希、执行应用测试和插件模拟测试、验证内置运行库加载，然后编译安装程序。安装包不包含 AI 模型权重，首次准备仍需联网。
-
-Download the **Setup ZIP** from Releases for a new computer. Update-only publishing has been retired. Automated tests do not certify every Photoshop version or hardware configuration.
-
-新电脑请下载 Releases 中的 **Setup ZIP**。已停用仅升级包发布流程。自动化测试不等于所有 Photoshop 版本与硬件配置均已通过实机验收。
+构建流程校验 Python 和依赖哈希，打包微软运行库，在临时 Windows 环境中安装程序，验证本机服务、插件压缩包、首次模型下载、CPU 抠图及卸载时保留数据。安装包不含模型权重。自动测试不能替代 Photoshop 实机验证。
