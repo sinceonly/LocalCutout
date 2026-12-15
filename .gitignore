@@ -1,0 +1,17 @@
+runtime/
+data/
+deliverables/
+*.ccx
+*.zip
+*.exe
+*.onnx
+*.key
+*.log
+*.pyc
+__pycache__/
+.pytest_cache/
+.venv*/
+.env*
+*.pem
+ps-pair.txt
+.DS_Store

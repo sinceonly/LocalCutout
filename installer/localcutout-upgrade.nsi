@@ -1,0 +1,407 @@
+Unicode true
+!include "MUI2.nsh"
+!include "LogicLib.nsh"
+!include "FileFunc.nsh"
+!include "x64.nsh"
+!include "WinVer.nsh"
+!include "nsDialogs.nsh"
+Var ExistingDir
+Var Legacy
+Var WelcomeMessage
+Var CleanupData
+Var CleanupCheckbox
+Var CleanupVisited
+Var CleanupDialog
+Var UninstallSummary
+
+Name "LocalCutout PS Beta 1.8"
+!ifdef UPGRADE_ONLY
+OutFile "../deliverables/LocalCutout-Desktop-v2.0.8-PS-Beta1.8-Update.exe"
+!else
+OutFile "../deliverables/LocalCutout-Desktop-v2.0.8-PS-Beta1.8-Setup.exe"
+!endif
+InstallDir "$LOCALAPPDATA\Programs\LocalCutoutGPUBeta"
+InstallDirRegKey HKCU "Software\LocalCutoutGPUBeta" "InstallDir"
+RequestExecutionLevel user
+SetCompressor /SOLID zlib
+BrandingText "LocalCutout  /  by plxsd"
+VIProductVersion "2.0.8.0"
+VIAddVersionKey /LANG=1033 "ProductName" "LocalCutout"
+VIAddVersionKey /LANG=1033 "FileDescription" "LocalCutout Setup"
+VIAddVersionKey /LANG=1033 "FileVersion" "2.0.8 Beta 1.8"
+VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (c) 2026 plxsd; third-party notices included"
+
+VIAddVersionKey /LANG=1033 "CompanyName" "plxsd"
+!define MUI_ICON "../history-beta/LocalCutout-History/cutout.ico"
+!define MUI_UNICON "../history-beta/LocalCutout-History/cutout.ico"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "sidebar.bmp"
+!define MUI_HEADER_TRANSPARENT_TEXT
+!define MUI_ABORTWARNING
+!define MUI_WELCOMEPAGE_TITLE "Welcome to LocalCutout"
+!define MUI_WELCOMEPAGE_TEXT "$WelcomeMessage"
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Choose a dedicated folder on a local drive. Allow 2 GB for the runtime, model and cache."
+!insertmacro MUI_PAGE_WELCOME
+!define MUI_PAGE_CUSTOMFUNCTION_PRE UpgradeDirectoryPre
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE VerifyDirectory
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_TITLE "LocalCutout is installed"
+!define MUI_FINISHPAGE_TEXT "Created by plxsd.$\r$\nKeep LocalCutout running while using Photoshop.$\r$\n$\r$\nFor Photoshop 25 or later, select the plugin option below and confirm in Creative Cloud."
+!ifdef SUPPORT_URL
+!define MUI_FINISHPAGE_LINK "Support plxsd"
+!define MUI_FINISHPAGE_LINK_LOCATION "${SUPPORT_URL}"
+!define MUI_FINISHPAGE_LINK_COLOR "267E68"
+!endif
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "Launch LocalCutout"
+!define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
+!define MUI_FINISHPAGE_SHOWREADME
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "Install or update the Photoshop plugin"
+!define MUI_FINISHPAGE_SHOWREADME_FUNCTION InstallPanel
+!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
+!insertmacro MUI_PAGE_FINISH
+UninstPage custom un.CleanupPage un.CleanupLeave
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "$UninstallSummary"
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
+
+!macro CheckRunning Prefix
+Function ${Prefix}CheckRunning
+  System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\LocalCutoutDesktopBetaLauncher") p.r0 ?e'
+  Pop $1
+  System::Call 'kernel32::CloseHandle(p r0)'
+  ${If} $1 == 183
+    MessageBox MB_ICONEXCLAMATION "Quit LocalCutout Desktop Beta from the tray first." /SD IDOK
+    Abort
+  ${EndIf}
+  System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\LocalCutoutGPUBetaLauncher") p.r0 ?e'
+  Pop $1
+  System::Call 'kernel32::CloseHandle(p r0)'
+  ${If} $1 == 183
+    MessageBox MB_ICONEXCLAMATION "Quit LocalCutout from the system tray before continuing." /SD IDOK
+    Abort
+  ${EndIf}
+FunctionEnd
+!macroend
+!insertmacro CheckRunning ""
+!insertmacro CheckRunning "un."
+
+Function .onInit
+  SetShellVarContext current
+  StrCpy $ExistingDir ""
+  StrCpy $WelcomeMessage "LocalCutout 1.8  /  CPU$\r$\n$\r$\nRemove backgrounds on this computer. The runtime is included. The first model download needs internet access.$\r$\n$\r$\nChoose a folder on the next screen. You can add the Photoshop plugin after setup."
+  ReadRegStr $ExistingDir HKCU "Software\LocalCutoutGPUBeta" "InstallDir"
+  ${If} $ExistingDir != ""
+    IfFileExists "$ExistingDir\.localcutout-gpu-install" registered_valid registered_missing
+    registered_valid:
+      StrCpy $INSTDIR $ExistingDir
+      StrCpy $WelcomeMessage "Update LocalCutout in place:$\r$\n$ExistingDir$\r$\n$\r$\nYour models, history and preferences will be kept. Quit LocalCutout from the tray before continuing."
+      Goto registered_done
+    registered_missing:
+      StrCpy $ExistingDir ""
+    registered_done:
+  ${EndIf}
+  StrCpy $Legacy 0
+!ifndef UPGRADE_ONLY
+  ${If} $ExistingDir == ""
+    StrCpy $INSTDIR "$LOCALAPPDATA\Programs\LocalCutoutGPUBeta"
+    ReadRegStr $2 HKCU "Software\LocalCutoutDesktopBeta" "InstallDir"
+    ${If} $2 != ""
+      IfFileExists "$2\.localcutout-desktop-install" 0 legacy_done
+      IfFileExists "$2\Launch.vbs" 0 legacy_done
+      StrCpy $Legacy 1
+      StrCpy $ExistingDir $2
+      StrCpy $INSTDIR $2
+      StrCpy $WelcomeMessage "Updating LocalCutout Desktop Beta 1:$\r$\n$2$\r$\n$\r$\nYour data will be kept. The old runtime will be saved as runtime-beta1-backup."
+      legacy_done:
+    ${EndIf}
+  ${EndIf}
+!endif
+!ifdef UPGRADE_ONLY
+  ${If} $ExistingDir == ""
+    MessageBox MB_ICONSTOP "No compatible installation found. Run the full LocalCutout installer." /SD IDOK
+    Abort
+  ${EndIf}
+  IfFileExists "$ExistingDir\runtime\python.exe" 0 update_runtime_missing
+  IfFileExists "$ExistingDir\runtime\Lib\site-packages\onnxruntime_directml-1.24.4.dist-info\METADATA" update_runtime_ok update_runtime_missing
+  update_runtime_missing:
+    MessageBox MB_ICONSTOP "Incomplete runtime. Use the full installer." /SD IDOK
+    Abort
+  update_runtime_ok:
+!endif
+  ${IfNot} ${RunningX64}
+    MessageBox MB_ICONSTOP "Windows 10 or 11 x64 required." /SD IDOK
+    Abort
+  ${EndIf}
+  ${IfNot} ${AtLeastWin10}
+    MessageBox MB_ICONSTOP "Windows 10 or later required." /SD IDOK
+    Abort
+  ${EndIf}
+  Call CheckRunning
+FunctionEnd
+
+Function UpgradeDirectoryPre
+  ${If} $ExistingDir != ""
+    StrCpy $INSTDIR $ExistingDir
+    Abort ; Skip choosing a second folder during an ordinary upgrade.
+  ${EndIf}
+FunctionEnd
+
+Function VerifyDirectory
+  ${GetRoot} "$INSTDIR" $0
+  ${If} $INSTDIR == $0
+    MessageBox MB_ICONEXCLAMATION "Choose a dedicated folder, not a drive root." /SD IDOK
+    Abort
+  ${EndIf}
+  StrCpy $0 $INSTDIR 2
+  ${If} $0 == "\\"
+    MessageBox MB_ICONEXCLAMATION "Choose a local drive." /SD IDOK
+    Abort
+  ${EndIf}
+  ; Reject unrelated nonempty folders to protect user files.
+  IfFileExists "$INSTDIR\.localcutout-gpu-install" directory_writable
+  ${If} $Legacy == 1
+    ${AndIf} $INSTDIR == $ExistingDir
+    IfFileExists "$INSTDIR\.localcutout-desktop-install" directory_writable
+  ${EndIf}
+  FindFirst $0 $1 "$INSTDIR\*"
+  directory_scan:
+    ${If} $1 == ""
+      Goto directory_empty
+    ${EndIf}
+    ${If} $1 != "."
+    ${AndIf} $1 != ".."
+      FindClose $0
+      MessageBox MB_ICONEXCLAMATION "Choose an empty folder or an existing LocalCutout installation." /SD IDOK
+      Abort
+    ${EndIf}
+    FindNext $0 $1
+    Goto directory_scan
+  directory_empty:
+    FindClose $0
+  directory_writable:
+  ClearErrors
+  CreateDirectory "$INSTDIR"
+  FileOpen $0 "$INSTDIR\.cutout-write-check" w
+  ${If} ${Errors}
+    MessageBox MB_ICONEXCLAMATION "Choose a folder with write access." /SD IDOK
+    Abort
+  ${EndIf}
+  FileClose $0
+  Delete "$INSTDIR\.cutout-write-check"
+FunctionEnd
+
+Function InstallPanel
+  ClearErrors
+  ExecShell "open" "$INSTDIR\LocalCutout-PS-1.8.ccx"
+  IfErrors 0 +2
+  MessageBox MB_ICONINFORMATION "Open Adobe Creative Cloud, then double-click:$\r$\n$INSTDIR\LocalCutout-PS-1.8.ccx"
+FunctionEnd
+
+Function LaunchApp
+  ExecShell "open" "$SYSDIR\wscript.exe" '$\"$INSTDIR\Launch.vbs$\"'
+FunctionEnd
+
+Section "LocalCutout and runtime" SEC_MAIN
+  SectionIn RO
+  ${If} $ExistingDir != ""
+    StrCpy $INSTDIR $ExistingDir
+  ${EndIf}
+  ; Model storage is needed only if absent; do not reserve it again on upgrades.
+  Call CheckRunning
+  Call VerifyDirectory
+  SetOutPath "$INSTDIR"
+  SetOverwrite on
+  ${If} $Legacy == 1
+    IfFileExists "$INSTDIR\runtime-beta1-backup" backup_done
+    IfFileExists "$INSTDIR\runtime" 0 backup_done
+    ClearErrors
+    Rename "$INSTDIR\runtime" "$INSTDIR\runtime-beta1-backup"
+    ${If} ${Errors}
+      MessageBox MB_ICONSTOP "Old runtime is in use. Quit LocalCutout and retry." /SD IDOK
+      Abort
+    ${EndIf}
+    backup_done:
+  ${EndIf}
+  File "../LocalCutout-PS-1.8.ccx"
+  Delete "$INSTDIR\LocalCutout-PS-1.6.ccx"
+  Delete "$INSTDIR\LocalCutout-PS-1.7.ccx"
+  ; Runtime and Python dependencies are embedded; the model is separate.
+  File "../history-beta/LocalCutout-History/Launch.vbs"
+  File "../history-beta/LocalCutout-History/Launch-Debug.cmd"
+  File "../history-beta/LocalCutout-History/launcher.ps1"
+  File "../history-beta/LocalCutout-History/uninstall-data.ps1"
+  File "../history-beta/LocalCutout-History/portable_bootstrap.py"
+  File "../history-beta/LocalCutout-History/run.py"
+  File "../history-beta/LocalCutout-History/cutout.ico"
+  File "../history-beta/LocalCutout-History/README.md"
+  File "../history-beta/LocalCutout-History/START_HERE.html"
+  File "../history-beta/LocalCutout-History/VALIDATION.md"
+  File "../history-beta/LocalCutout-History/THIRD_PARTY_NOTICES.md"
+  File "../history-beta/LocalCutout-History/LICENSE-VC-RUNTIME.rtf"
+  File "../history-beta/LocalCutout-History/RUNTIME_MANIFEST.json"
+  File "../history-beta/LocalCutout-History/requirements.txt"
+  SetOutPath "$INSTDIR\app"
+  File /r /x "__pycache__" /x "*.pyc" "../history-beta/LocalCutout-History/app/*"
+!ifndef UPGRADE_ONLY
+  SetOutPath "$INSTDIR\runtime"
+  File /r "../history-beta/LocalCutout-History/runtime/*"
+!endif
+  SetOutPath "$INSTDIR"
+  FileOpen $0 "$INSTDIR\.localcutout-gpu-install" w
+  FileWrite $0 "LocalCutout GPU Beta 2.0.8 Beta 1.8"
+  FileClose $0
+  CreateDirectory "$INSTDIR\data"
+  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  ${If} $Legacy == 1
+    DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutDesktopBeta"
+    DeleteRegKey HKCU "Software\LocalCutoutDesktopBeta"
+    Delete "$INSTDIR\.localcutout-desktop-install"
+    Delete "$DESKTOP\拾影 Desktop Beta.lnk"
+    Delete "$SMPROGRAMS\拾影 Desktop Beta\拾影.lnk"
+    Delete "$SMPROGRAMS\拾影 Desktop Beta\卸载.lnk"
+    RMDir "$SMPROGRAMS\拾影 Desktop Beta"
+  ${ElseIf} $ExistingDir != ""
+    Delete "$DESKTOP\拾影 CPU.lnk"
+    Delete "$SMPROGRAMS\拾影 CPU\拾影.lnk"
+    Delete "$SMPROGRAMS\拾影 CPU\卸载.lnk"
+    RMDir "$SMPROGRAMS\拾影 CPU"
+    Delete "$DESKTOP\拾影 GPU Beta.lnk"
+    Delete "$SMPROGRAMS\拾影 GPU Beta\拾影.lnk"
+    Delete "$SMPROGRAMS\拾影 GPU Beta\卸载.lnk"
+    RMDir "$SMPROGRAMS\拾影 GPU Beta"
+  ${EndIf}
+  CreateDirectory "$SMPROGRAMS\LocalCutout"
+  CreateShortcut "$SMPROGRAMS\LocalCutout\LocalCutout.lnk" "$SYSDIR\wscript.exe" '$\"$INSTDIR\Launch.vbs$\"' "$INSTDIR\cutout.ico"
+  CreateShortcut "$DESKTOP\LocalCutout.lnk" "$SYSDIR\wscript.exe" '$\"$INSTDIR\Launch.vbs$\"' "$INSTDIR\cutout.ico"
+  CreateShortcut "$SMPROGRAMS\LocalCutout\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
+  WriteRegStr HKCU "Software\LocalCutoutGPUBeta" "InstallDir" "$INSTDIR"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayName" "LocalCutout PS Beta 1.8"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayVersion" "2.0.8 Beta 1.8"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayIcon" "$INSTDIR\cutout.ico"
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "NoModify" 1
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "NoRepair" 1
+SectionEnd
+
+Function un.onInit
+  SetShellVarContext current
+  StrCpy $CleanupData ${BST_UNCHECKED}
+  StrCpy $CleanupVisited 0
+  StrCpy $UninstallSummary "Remove the app and keep models and history."
+  Call un.CheckRunning
+  IfFileExists "$INSTDIR\.localcutout-gpu-install" +3
+    MessageBox MB_ICONSTOP "Installation marker missing. Removal stopped." /SD IDOK
+    Abort
+FunctionEnd
+
+Function un.CleanupPage
+  !insertmacro MUI_HEADER_TEXT "Uninstall options" "Choose whether to keep your models and history."
+  nsDialogs::Create 1018
+  Pop $CleanupDialog
+  ${If} $CleanupDialog == error
+    Abort
+  ${EndIf}
+  ${NSD_CreateLabel} 0 0 100% 34u "Install folder:$\r$\n$INSTDIR"
+  Pop $0
+  ${NSD_CreateCheckbox} 0 45u 100% 22u "Also delete models, images, history, logs and cache"
+  Pop $CleanupCheckbox
+  ${If} $CleanupVisited == 0
+    StrCpy $CleanupData ${BST_UNCHECKED}
+    StrCpy $CleanupVisited 1
+  ${EndIf}
+  ${NSD_SetState} $CleanupCheckbox $CleanupData
+  ${NSD_CreateLabel} 0 76u 100% 50u "Selecting this option permanently removes the data folder on confirmation. Files saved elsewhere are kept."
+  Pop $0
+  nsDialogs::Show
+FunctionEnd
+
+Function un.CleanupLeave
+  ${NSD_GetState} $CleanupCheckbox $CleanupData
+  StrCmp $CleanupData ${BST_CHECKED} cleanup_summary keep_summary
+  cleanup_summary:
+    StrCpy $UninstallSummary "Permanently remove LocalCutout, models, originals, results, history and logs from:$\r$\n$INSTDIR\data$\r$\nContinue?"
+    Return
+  keep_summary:
+    StrCpy $UninstallSummary "Remove LocalCutout and keep models and history in $INSTDIR\data."
+FunctionEnd
+
+Section "Uninstall"
+  Call un.CheckRunning
+  StrCmp $CleanupData ${BST_CHECKED} clean_data keep_data
+  clean_data:
+    DetailPrint "Removing models, history and cache…"
+    nsExec::ExecToLog '$\"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe$\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $\"$INSTDIR\uninstall-data.ps1$\" -InstallDirectory $\"$INSTDIR$\"'
+    Pop $0
+    ${If} $0 != 0
+      MessageBox MB_ICONSTOP "Data cleanup failed. Close open files and retry. Application files retained." /SD IDOK
+      Abort
+    ${EndIf}
+    Goto data_done
+  keep_data:
+    DetailPrint "Keeping models and history."
+  data_done:
+  RMDir /r "$INSTDIR\runtime"
+  RMDir /r "$INSTDIR\app"
+  RMDir /r "$INSTDIR\__pycache__"
+  Delete "$INSTDIR\LocalCutout-PS-1.8.ccx"
+  Delete "$INSTDIR\Launch.vbs"
+  Delete "$INSTDIR\launcher.ps1"
+  Delete "$INSTDIR\portable_bootstrap.py"
+  Delete "$INSTDIR\run.py"
+  Delete "$INSTDIR\cutout.ico"
+  Delete "$INSTDIR\README.md"
+  Delete "$INSTDIR\START_HERE.html"
+  Delete "$INSTDIR\VALIDATION.md"
+  Delete "$INSTDIR\THIRD_PARTY_NOTICES.md"
+  Delete "$INSTDIR\RUNTIME_MANIFEST.json"
+  Delete "$INSTDIR\RUNTIME_NOTICES.md"
+  Delete "$INSTDIR\LICENSE-VC-RUNTIME.rtf"
+  Delete "$INSTDIR\requirements.txt"
+  Delete "$INSTDIR\Launch-Debug.cmd"
+  ; Preserve the uninstaller and registration if any owned files remain locked.
+  IfFileExists "$INSTDIR\runtime\*" uninstall_incomplete
+  IfFileExists "$INSTDIR\app\*" uninstall_incomplete
+  IfFileExists "$INSTDIR\__pycache__\*" uninstall_incomplete
+  IfFileExists "$INSTDIR\Launch.vbs" uninstall_incomplete
+  IfFileExists "$INSTDIR\launcher.ps1" uninstall_incomplete
+  IfFileExists "$INSTDIR\portable_bootstrap.py" uninstall_incomplete
+  IfFileExists "$INSTDIR\run.py" uninstall_incomplete
+  IfFileExists "$INSTDIR\cutout.ico" uninstall_incomplete
+  IfFileExists "$INSTDIR\README.md" uninstall_incomplete
+  IfFileExists "$INSTDIR\START_HERE.html" uninstall_incomplete
+  IfFileExists "$INSTDIR\VALIDATION.md" uninstall_incomplete
+  IfFileExists "$INSTDIR\THIRD_PARTY_NOTICES.md" uninstall_incomplete
+  IfFileExists "$INSTDIR\RUNTIME_MANIFEST.json" uninstall_incomplete
+  IfFileExists "$INSTDIR\RUNTIME_NOTICES.md" uninstall_incomplete
+  IfFileExists "$INSTDIR\LICENSE-VC-RUNTIME.rtf" uninstall_incomplete
+  IfFileExists "$INSTDIR\requirements.txt" uninstall_incomplete
+  IfFileExists "$INSTDIR\Launch-Debug.cmd" uninstall_incomplete
+  Goto files_removed
+  uninstall_incomplete:
+    MessageBox MB_ICONEXCLAMATION "Files are in use. Close LocalCutout and retry. Uninstaller retained." /SD IDOK
+    Abort
+  files_removed:
+  Delete "$INSTDIR\uninstall-data.ps1"
+  StrCmp $CleanupData ${BST_CHECKED} remove_install_marker preserve_data_marker
+  remove_install_marker:
+    Delete "$INSTDIR\.localcutout-gpu-install"
+  preserve_data_marker:
+  Delete "$INSTDIR\Uninstall.exe"
+  Delete "$DESKTOP\LocalCutout.lnk"
+  Delete "$SMPROGRAMS\LocalCutout\LocalCutout.lnk"
+  Delete "$SMPROGRAMS\LocalCutout\Uninstall.lnk"
+  RMDir "$SMPROGRAMS\LocalCutout"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta"
+  DeleteRegKey HKCU "Software\LocalCutoutGPUBeta"
+  RMDir "$INSTDIR"
+  StrCmp $CleanupData ${BST_CHECKED} clean_finished keep_finished
+  clean_finished:
+    MessageBox MB_ICONINFORMATION "LocalCutout and its data removed. Files saved elsewhere are unaffected." /SD IDOK
+    Goto uninstall_finished
+  keep_finished:
+    MessageBox MB_ICONINFORMATION "LocalCutout removed. History and models retained in the data folder." /SD IDOK
+  uninstall_finished:
+SectionEnd
