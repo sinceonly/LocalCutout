@@ -62,7 +62,7 @@ function Label($text,$x,$y,$width,$height,$size,$colour) {
 $title = Label (LocalText 'LocalCutout  /  by plxsd' 'LocalCutout  /  by plxsd') 36 28 640 42 21 '#254C40'
 $subtitle = Label (LocalText 'Local processing · PS Beta 1.8 · CPU' '后台常驻 · 本机处理 · v2.0 PS Beta 1.8') 38 79 640 28 10 '#688078'
 $heading = Label (LocalText 'Getting started' '准备开始') 38 132 640 34 15 '#254C40'
-$detail = Label (LocalText 'Checking the runtime and model cache.' '检查内置环境。首次需要准备约 973 MB 模型，可复用旧版缓存。') 38 175 640 66 10 '#587268'
+$detail = Label (LocalText 'Checking the runtime and model cache.' '检查内置环境。首次需要准备默认模型，可复用旧版缓存。') 38 175 640 66 10 '#587268'
 $bar = New-Object System.Windows.Forms.ProgressBar
 $bar.Location = New-Object System.Drawing.Point(40,248)
 $bar.Size = New-Object System.Drawing.Size(640,18)
