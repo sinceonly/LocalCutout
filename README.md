@@ -26,7 +26,7 @@ LocalCutout 是一款面向设计工作的本地抠图工具。可以直接在 P
 **适用系统：Windows 10/11 64 位。PS 插件最低要求 Photoshop 25.0（2024）；旧版本不支持。macOS 版尚未发布。**
 
 1. [下载 1.8 完整安装包](https://github.com/sinceonly/LocalCutout/releases/download/v2.0.8-beta/LocalCutout-1.8-Windows-x64-Setup.zip)，解压后双击 **LocalCutout-Setup.exe**。无需旧版或单独安装 Python。
-2. 启动 LocalCutout，首次准备需联网下载约 973 MB 的默认模型。请保持托盘程序运行。
+2. 启动 LocalCutout，首次准备需联网下载约 224 MB 的默认模型。请保持托盘程序运行。
 3. 需要 PS 插件时，在安装完成页勾选安装或更新插件，并在 Adobe Creative Cloud 中确认。
 4. 打开 Photoshop 的 **插件 → LocalCutout**。右键系统托盘的 LocalCutout 图标，选择复制 Photoshop 配对码，在五分钟内粘贴到插件并连接。
 5. 使用 **RGB、8 位**文档，选中可见、无现有蒙版或效果的普通像素图层，点击 **一键抠图 / Remove background**。
@@ -70,7 +70,7 @@ I wanted a faster way to cut out product photos while working in Photoshop and I
 ## Get started
 
 1. On Windows 10/11 x64, [download the full Setup ZIP](https://github.com/sinceonly/LocalCutout/releases/download/v2.0.8-beta/LocalCutout-1.8-Windows-x64-Setup.zip), extract it and run **LocalCutout-Setup.exe**. No prior version or Python installation is required. The Photoshop panel is included.
-2. Launch LocalCutout. The default model downloads once (about 973 MB) and requires internet access. Keep the tray app running.
+2. Launch LocalCutout. The default model downloads once (about 224 MB) and requires internet access. Keep the tray app running.
 3. **Photoshop 25.0+**: select the plugin option at the end of setup and confirm in Creative Cloud. Open **Plugins → LocalCutout**. Copy a pairing code from the tray menu and paste it within five minutes. Select visible pixel layers in an 8-bit RGB document. Choose **Remove background** for an editable mask.
 4. **Browser**: double-click the tray icon. Select up to 50 JPG, PNG or WebP files, 20 MB and 25 megapixels per image. Download individual PNGs or a ZIP.
 
