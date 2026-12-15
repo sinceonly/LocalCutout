@@ -13,6 +13,7 @@ concurrency:
 jobs:
   full:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,10 +34,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node test-panel.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python package_panel.py
-          history-beta/LocalCutout-History/runtime/python.exe -c "import fastapi,uvicorn,PIL,onnxruntime,rembg; print('Runtime imports OK')"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Build full installer
+      - name: Build, install, run CPU inference and uninstall
         shell: pwsh
         run: |
           choco install nsis --yes --no-progress
@@ -52,8 +50,15 @@ jobs:
           $buildExit = $LASTEXITCODE
           Pop-Location
           if ($buildExit -ne 0) { exit $buildExit }
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $exe = Get-Item deliverables/*Setup.exe
+          $install = Start-Process $exe.FullName -ArgumentList '/S' -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "Clean installation failed" }
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\LocalCutoutGPUBeta'
+          & "$dir\runtime\python.exe" -X utf8 scripts/smoke_windows.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $remove = Start-Process "$dir\Uninstall.exe" -ArgumentList "/S _?=$dir" -PassThru -Wait
+          if ($remove.ExitCode -ne 0 -or (Test-Path "$dir\runtime") -or (Test-Path "$dir\app") -or !(Test-Path "$dir\data\result.png")) { throw "Uninstall check failed" }
+          Write-Host "Clean install and uninstall passed; user data retained"
           New-Item -ItemType Directory -Path release-stage
           Copy-Item $exe.FullName release-stage/LocalCutout-Setup.exe
           @"
@@ -96,4 +101,7 @@ jobs:
           NOTES
           gh release upload v2.0.8-beta LocalCutout-1.8-Windows-x64-Setup.zip LocalCutout-PS-1.8.ccx SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit v2.0.8-beta --repo "$GITHUB_REPOSITORY" --title "LocalCutout 1.8 Beta · Full Windows Installer" --notes-file release-notes.md --prerelease
-          gh release delete-asset v2.0.8-beta LocalCutout-1.8-Update.zip --repo "$GITHUB_REPOSITORY" --yes
+          assets=$(gh release view v2.0.8-beta --json assets --jq '.assets[].name')
+          if grep -Fxq 'LocalCutout-1.8-Update.zip' <<< "$assets"; then
+            gh release delete-asset v2.0.8-beta LocalCutout-1.8-Update.zip --yes
+          fi
