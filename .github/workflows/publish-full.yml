@@ -41,7 +41,14 @@ jobs:
         run: |
           choco install nsis --yes --no-progress
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & "C:/Program Files (x86)/NSIS/makensis.exe" /V2 installer/localcutout-upgrade.nsi
+          python package_panel.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path LocalCutout-PS-1.8.ccx)) { throw "Panel package missing" }
+          Push-Location installer
+          & "C:/Program Files (x86)/NSIS/makensis.exe" /NOCD /V2 localcutout-upgrade.nsi
+          $buildExit = $LASTEXITCODE
+          Pop-Location
+          if ($buildExit -ne 0) { exit $buildExit }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $exe = Get-Item deliverables/*Setup.exe
           New-Item -ItemType Directory -Path release-stage
