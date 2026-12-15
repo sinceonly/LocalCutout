@@ -1,0 +1,89 @@
+name: Build and publish full Windows installer
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-full.yml'
+      - 'scripts/build_runtime.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: full-release
+  cancel-in-progress: false
+jobs:
+  full:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - name: Build complete embedded runtime
+        shell: pwsh
+        run: |
+          python scripts/build_runtime.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install pytest httpx
+          python -m pip install -r history-beta/LocalCutout-History/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check application and panel
+        shell: pwsh
+        run: |
+          python -m pytest history-beta/LocalCutout-History/tests -q
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node test-panel.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python package_panel.py
+          history-beta/LocalCutout-History/runtime/python.exe -c "import fastapi,uvicorn,PIL,onnxruntime,rembg; print('Runtime imports OK')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build full installer
+        shell: pwsh
+        run: |
+          choco install nsis --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "C:/Program Files (x86)/NSIS/makensis.exe" /V2 installer/localcutout-upgrade.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = Get-Item deliverables/*Setup.exe
+          New-Item -ItemType Directory -Path release-stage
+          Copy-Item $exe.FullName release-stage/LocalCutout-Setup.exe
+          @"
+          LocalCutout 1.8 Beta / Created by plxsd
+          完整安装包：适用于从未安装过 LocalCutout 的 Windows 10/11 64 位电脑。
+          解压并运行 LocalCutout-Setup.exe。无需先装旧版或单独配置 Python。
+          First launch downloads the AI model. Internet access is required.
+          首次使用仍需联网下载 AI 模型。此安装包内置运行环境，不内置模型权重。
+          Photoshop 25.0+: select Install or update the Photoshop plugin on completion and confirm in Creative Cloud.
+          PS 2024 或更新：完成页勾选安装插件，并在 Creative Cloud 中确认。
+          Keep LocalCutout running. Copy a pairing code from the tray and paste into the panel.
+          保持后台运行，从系统托盘复制 Photoshop 配对码到插件。
+          English / 简体中文: browser top bar, plugin bottom button, tray Language menu.
+          本版仍为 Beta。自动测试不能替代各电脑的 Windows/Photoshop 实机验证。
+          "@ | Set-Content release-stage/Readme.txt -Encoding utf8
+          Compress-Archive release-stage/* LocalCutout-1.8-Windows-x64-Setup.zip
+          $hash = (Get-FileHash LocalCutout-1.8-Windows-x64-Setup.zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  LocalCutout-1.8-Windows-x64-Setup.zip" | Set-Content SHA256SUMS.txt -Encoding ascii
+      - name: Publish complete package and remove update-only asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > release-notes.md <<'NOTES'
+          ## LocalCutout 1.8 Beta · Created by plxsd
+          ### 中文
+          **新电脑请下载 LocalCutout-1.8-Windows-x64-Setup.zip。这是完整安装包，无需任何旧版。**
+          包含桌面后台、浏览器批量抠图、Photoshop 插件、Python 运行环境和依赖。
+          Windows 10/11 x64，Photoshop 25.0+。首次 AI 模型下载需要网络，不是完全离线包。
+          解压运行安装程序；安装完成页勾选安装 PS 插件，并在 Creative Cloud 中确认。
+          默认英文，支持简体中文切换。CPU 推理，不调用 GPU 抠图。
+          本版包含 plxsd 署名。此前只提供更新的附件已撤下。
+          ### English
+          **Download LocalCutout-1.8-Windows-x64-Setup.zip for a fresh installation. No previous version or Python setup required.**
+          Includes the desktop service, browser app, Photoshop panel and complete Windows runtime.
+          Windows 10/11 x64. Photoshop 25.0+ for the panel. An internet connection is required for the first AI model download.
+          Extract and run setup. Select the Photoshop plugin option on completion and confirm in Creative Cloud.
+          This remains a beta. Automated runtime checks and tests do not replace real-device Photoshop testing.
+          GitHub source archives are not installers. Verify downloads with SHA256SUMS.txt.
+          NOTES
+          gh release upload v2.0.8-beta LocalCutout-1.8-Windows-x64-Setup.zip LocalCutout-PS-1.8.ccx SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit v2.0.8-beta --repo "$GITHUB_REPOSITORY" --title "LocalCutout 1.8 Beta · Full Windows Installer" --notes-file release-notes.md --prerelease
+          gh release delete-asset v2.0.8-beta LocalCutout-1.8-Update.zip --repo "$GITHUB_REPOSITORY" --yes
