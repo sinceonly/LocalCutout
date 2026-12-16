@@ -42,7 +42,7 @@ LocalCutout 是一款面向设计工作的本地抠图工具。可以直接在 P
 ### 语言与常见问题
 
 - **网页语言**：页面右上角切换。
-- **PS 插件语言**：面板底部切换。
+- **PS 插件语言**：面板顶部切换（插件 Beta 1.8.1 起）。
 - **桌面语言**：右键系统托盘图标 → Language。
 - **模型下载慢或失败**：检查网络，从网页重试准备，必要时导出错误日志。
 - **提示可用内存不足 2 GB**：当前版本会在内存不足或检测失败时停止 PS 任务；先查看任务管理器中的可用内存。
@@ -74,7 +74,7 @@ I wanted a faster way to cut out product photos while working in Photoshop and I
 3. **Photoshop 25.0+**: select the plugin option at the end of setup and confirm in Creative Cloud. Open **Plugins → LocalCutout**. Copy a pairing code from the tray menu and paste it within five minutes. Select visible pixel layers in an 8-bit RGB document. Choose **Remove background** for an editable mask.
 4. **Browser**: double-click the tray icon. Select up to 50 JPG, PNG or WebP files, 20 MB and 25 megapixels per image. Download individual PNGs or a ZIP.
 
-The browser stores originals and results locally until you delete them. The Photoshop panel uses the local service on port 8769. Each interface remembers its language separately.
+The browser stores originals and results locally until you delete them. The Photoshop panel uses the local service on port 8769. Each interface remembers its language separately. The Photoshop language button stays at the top of the panel (panel Beta 1.8.1).
 
 ## Project status
 
