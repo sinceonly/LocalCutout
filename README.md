@@ -1,6 +1,6 @@
 # <img src="plugin/brand.png" width="38" alt=""> LocalCutout 1.8.3
 
-**作者 / Created by plxsd** · Windows x64 · Photoshop 插件与浏览器 · English / 简体中文
+**作者 / Created by plxsd** · AI 协作 / Built with ChatGPT (Codex) · Windows x64 · Photoshop 插件与浏览器 · English / 简体中文
 
 [下载 Windows 完整安装包 / Download Windows Setup](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-1.8.3-Windows-x64-Setup.zip) · [中文说明](#中文说明) · [English](#english)
 
@@ -16,9 +16,9 @@
 | [Update · Windows x64](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-1.8.3-Windows-x64-Update.zip) | 已装兼容的 1.8 系列，先退出托盘程序 / Quit the existing 1.8 tray app first |
 | [Photoshop 1.8.5 · CCX](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-PS-1.8.5.ccx) | 只更新插件，需桌面端 / Panel only, requires the desktop engine |
 
-### [▶ 在 YouTube 观看宣传片 / Watch on YouTube](https://www.youtube.com/watch?v=NKPQ2SWRTDk)
+### [▶ 在 YouTube 观看完整版 / Watch the full demo on YouTube](https://www.youtube.com/watch?v=NKPQ2SWRTDk)
 
-[![LocalCutout · 批量去背景与 Photoshop 可编辑蒙版 / Batch background removal and editable Photoshop masks](media/LocalCutout.jpg)](https://www.youtube.com/watch?v=NKPQ2SWRTDk)
+[![LocalCutout · 批量去背景与 Photoshop 可编辑蒙版 / Batch background removal and editable Photoshop masks](media/preview.gif)](https://www.youtube.com/watch?v=NKPQ2SWRTDk)
 
 ## 中文说明
 
@@ -67,7 +67,7 @@ LocalCutout 是一款面向设计工作的本地抠图工具。可以直接在 P
 
 ### 开发与署名
 
-产品设计与项目方向：**plxsd**，借助 AI 辅助开发。源码构建与测试见 [BUILD.md](BUILD.md)。
+产品设计与项目主导：**plxsd**。**ChatGPT（Codex）** 协助编写代码、测试和制作宣传片。源码构建与测试见 [BUILD.md](BUILD.md)。
 
 本项目使用 rembg、BiRefNet、IS-Net 和 ONNX Runtime，底层模型属于第三方成果，详见 [第三方说明](history-beta/LocalCutout-History/THIRD_PARTY_NOTICES.md)。源码不包含 Windows 运行环境或模型权重。
 
@@ -98,7 +98,7 @@ Windows 1.8.3 stable. This source snapshot does not include the Windows runtime,
 
 ## Credits
 
-Product design and project direction: **plxsd**. Developed with AI assistance.
+Product design and project direction: **plxsd**. **ChatGPT (Codex)** assisted with development, testing and the demo video.
 LocalCutout uses rembg, BiRefNet, IS-Net and ONNX Runtime. The underlying models are third-party work. See [third-party notices](history-beta/LocalCutout-History/THIRD_PARTY_NOTICES.md).
 
 If LocalCutout saves you time, star the project or share a reproducible issue. Please remove private images, paths and pairing codes from reports.
