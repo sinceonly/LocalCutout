@@ -1,8 +1,24 @@
-# LocalCutout
+# <img src="plugin/brand.png" width="38" alt=""> LocalCutout 1.8.3
 
 **作者 / Created by plxsd** · Windows x64 · Photoshop 插件与浏览器 · English / 简体中文
 
-[下载 Windows 完整安装包 / Download Windows Setup](https://github.com/sinceonly/LocalCutout/releases/download/v2.0.8-beta/LocalCutout-1.8-Windows-x64-Setup.zip) · [中文说明](#中文说明) · [English](#english)
+[下载 Windows 完整安装包 / Download Windows Setup](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-1.8.3-Windows-x64-Setup.zip) · [中文说明](#中文说明) · [English](#english)
+
+**重大更新 · Photoshop 插件独立更新 / Photoshop updates via GitHub**
+
+桌面版 **1.8.3** 已内置 **Photoshop 插件 1.8.5**。打开 **LocalCutout → 插件 → 检查更新**，查看 GitHub 正式版和一句话更新说明。发现新版后点击更新，在 Adobe Creative Cloud 确认即可，无需重装桌面端。连接失败仍可安装内置插件。
+
+**Desktop 1.8.3 includes Photoshop panel 1.8.5.** Go to **Plugins → Check for updates** for the latest stable panel and a short summary. Choose Update and confirm in Creative Cloud. No desktop reinstall required.
+
+| 选择下载 / Choose a download | 适用情况 / When to use |
+|---|---|
+| [Setup · Windows x64](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-1.8.3-Windows-x64-Setup.zip) | 首次安装，内置运行环境 / New PC, runtime included |
+| [Update · Windows x64](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-1.8.3-Windows-x64-Update.zip) | 已装兼容的 1.8 系列，先退出托盘程序 / Quit the existing 1.8 tray app first |
+| [Photoshop 1.8.5 · CCX](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-PS-1.8.5.ccx) | 只更新插件，需桌面端 / Panel only, requires the desktop engine |
+
+### [▶ 观看宣传片 / Watch the demo · 0:26](https://raw.githubusercontent.com/sinceonly/LocalCutout/main/media/LocalCutout.mp4)
+
+[![LocalCutout · 批量去背景与 Photoshop 可编辑蒙版 / Batch background removal and editable Photoshop masks](media/LocalCutout.jpg)](https://raw.githubusercontent.com/sinceonly/LocalCutout/main/media/LocalCutout.mp4)
 
 ## 中文说明
 
@@ -25,13 +41,13 @@ LocalCutout 是一款面向设计工作的本地抠图工具。可以直接在 P
 
 **适用系统：Windows 10/11 64 位。PS 插件最低要求 Photoshop 25.0（2024）；旧版本不支持。macOS 版尚未发布。**
 
-1. [下载 1.8 完整安装包](https://github.com/sinceonly/LocalCutout/releases/download/v2.0.8-beta/LocalCutout-1.8-Windows-x64-Setup.zip)，解压后双击 **LocalCutout-Setup.exe**。无需旧版或单独安装 Python。
+1. [下载 1.8.3 完整安装包](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-1.8.3-Windows-x64-Setup.zip)，解压后双击 **LocalCutout-1.8.3-Windows-x64-Setup.exe**。无需旧版或单独安装 Python。
 2. 启动 LocalCutout，首次准备需联网下载约 224 MB 的默认模型。请保持托盘程序运行。
-3. 需要 PS 插件时，在安装完成页勾选安装或更新插件，并在 Adobe Creative Cloud 中确认。
+3. 需要 PS 插件时，打开 LocalCutout 的 **插件** 页，点击 **安装 Photoshop 插件**，并在 Adobe Creative Cloud 中确认。
 4. 打开 Photoshop 的 **插件 → LocalCutout**。右键系统托盘的 LocalCutout 图标，选择复制 Photoshop 配对码，在五分钟内粘贴到插件并连接。
 5. 使用 **RGB、8 位**文档，选中可见、无现有蒙版或效果的普通像素图层，点击 **一键抠图 / Remove background**。
 
-[发布说明与校验值](https://github.com/sinceonly/LocalCutout/releases/tag/v2.0.8-beta) · 安装包已包含插件，无需单独下载 CCX。Code → Download ZIP 只下载源码。
+[发布说明与校验值](https://github.com/sinceonly/LocalCutout/releases/tag/v1.8.3) · 安装包已包含插件，无需单独下载 CCX。Code → Download ZIP 只下载源码。
 
 ### 浏览器批量处理
 
@@ -42,7 +58,7 @@ LocalCutout 是一款面向设计工作的本地抠图工具。可以直接在 P
 ### 语言与常见问题
 
 - **网页语言**：页面右上角切换。
-- **PS 插件语言**：面板顶部切换（插件 Beta 1.8.1 起）。
+- **PS 插件语言**：面板顶部切换。
 - **桌面语言**：右键系统托盘图标 → Language。
 - **模型下载慢或失败**：检查网络，从网页重试准备，必要时导出错误日志。
 - **提示可用内存不足 2 GB**：当前版本会在内存不足或检测失败时停止 PS 任务；先查看任务管理器中的可用内存。
@@ -69,16 +85,16 @@ I wanted a faster way to cut out product photos while working in Photoshop and I
 
 ## Get started
 
-1. On Windows 10/11 x64, [download the full Setup ZIP](https://github.com/sinceonly/LocalCutout/releases/download/v2.0.8-beta/LocalCutout-1.8-Windows-x64-Setup.zip), extract it and run **LocalCutout-Setup.exe**. No prior version or Python installation is required. The Photoshop panel is included.
+1. On Windows 10/11 x64, [download the full Setup ZIP](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-1.8.3-Windows-x64-Setup.zip), extract it and run **LocalCutout-1.8.3-Windows-x64-Setup.exe**. No prior version or Python installation is required. The Photoshop panel is included.
 2. Launch LocalCutout. The default model downloads once (about 224 MB) and requires internet access. Keep the tray app running.
-3. **Photoshop 25.0+**: select the plugin option at the end of setup and confirm in Creative Cloud. Open **Plugins → LocalCutout**. Copy a pairing code from the tray menu and paste it within five minutes. Select visible pixel layers in an 8-bit RGB document. Choose **Remove background** for an editable mask.
+3. **Photoshop 25.0+**: open **LocalCutout → Plugins → Install Photoshop plugin** and confirm in Creative Cloud. Open **Plugins → LocalCutout**. Copy a pairing code from the tray menu and paste it within five minutes. Select visible pixel layers in an 8-bit RGB document. Choose **Remove background** for an editable mask.
 4. **Browser**: double-click the tray icon. Select up to 50 JPG, PNG or WebP files, 20 MB and 25 megapixels per image. Download individual PNGs or a ZIP.
 
-The browser stores originals and results locally until you delete them. The Photoshop panel uses the local service on port 8769. Each interface remembers its language separately. The Photoshop language button stays at the top of the panel (panel Beta 1.8.1).
+The browser stores originals and results locally until you delete them. The Photoshop panel uses the local service on port 8769. Each interface remembers its language separately. The Photoshop language button stays at the top of the panel.
 
 ## Project status
 
-Windows beta. This source snapshot does not include the Windows runtime, trained weights, or a macOS release. See [Build and test](BUILD.md).
+Windows 1.8.3 stable. This source snapshot does not include the Windows runtime, trained weights, or a macOS release. See [Build and test](BUILD.md).
 
 ## Credits
 
