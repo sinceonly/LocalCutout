@@ -50,7 +50,11 @@ class LocalGuard:
             if count > MAX_REQUEST:
                 raise HTTPException(413,'Upload too large')
             return message
-        await self.app(scope, limited_receive, send)
+        async def no_cache(message):
+            if message['type']=='http.response.start' and (scope['path'] in ('/','/api/health','/api/preparation') or scope['path'].startswith('/static/')):
+                message['headers']=[(k,v) for k,v in message.get('headers',[]) if k.lower()!=b'cache-control']+[(b'cache-control',b'no-store')]
+            await send(message)
+        await self.app(scope, limited_receive, no_cache)
 
 
 class LeasedFileResponse(FileResponse):
@@ -128,7 +132,7 @@ def create_app(store: JobStore | None = None) -> FastAPI:
 
     @app.get('/api/health')
     def health():
-        return {'app':'local-cutout','version':'2.0.8-ps-beta18','local':True,
+        return {'app':'local-cutout','patch':'workspace','version':'1.8.3','local':True,
                 'instance_id':os.environ.get('CUTOUT_INSTANCE_ID'),
                 'active_batches':store.active_count()+ps_active(), 'active_downloads':store.active_downloads()}
 
@@ -162,7 +166,7 @@ def create_app(store: JobStore | None = None) -> FastAPI:
     @app.get('/api/preparation')
     def preparation():
         state=preparation_state()
-        return {k:state.get(k) for k in ('phase','message','percent','downloaded','total','speed','eta','updated')}
+        return {k:state.get(k) for k in ('phase','message','percent','downloaded','total','speed','eta','updated','attempt')}
 
     @app.post('/api/preparation/retry')
     def retry_preparation():

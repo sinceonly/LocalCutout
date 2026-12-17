@@ -23,11 +23,21 @@ def mount(app, store, preparation, folder):
     token=folder/'ps-device.key'
     code=folder/'ps-pair.txt'
     jobs={}
+    from . import panel_check
+    contact = None
+    panel_version = None
+    panel_check.mount(app, lambda: contact, lambda: panel_version)
+    def record(request):
+        nonlocal contact, panel_version
+        contact = int(time.time())
+        version = request.headers.get('x-localcutout-panel','')
+        panel_version = version if re.fullmatch(r'[0-9]{1,5}(?:\.[0-9]{1,5}){2}',version) else None
     def auth(req):
         try: key=token.read_text().strip()
         except OSError: key=''
         if len(key)!=64 or not hmac.compare_digest(req.headers.get('authorization','').encode(),('Bearer '+key).encode()):
             raise HTTPException(401,'Copy a new pairing code from the LocalCutout tray icon')
+        record(req)
     def collect():
         with lock:
             for k,j in list(jobs.items()):
@@ -45,6 +55,7 @@ def mount(app, store, preparation, folder):
             except (OSError,ValueError):raise HTTPException(403,'Invalid or expired code. Copy a new code.')
             key=secrets.token_hex(32)
             token.write_text(key)
+            record(request)
             return {'token':key}
     @app.get('/api/ps/v1/status')
     def status(request:Request):

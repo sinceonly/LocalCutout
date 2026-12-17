@@ -14,21 +14,23 @@ Var CleanupVisited
 Var CleanupDialog
 Var UninstallSummary
 
-Name "LocalCutout PS Beta 1.8"
-!ifdef UPGRADE_ONLY
-OutFile "../deliverables/LocalCutout-Desktop-v2.0.8-PS-Beta1.8-Update.exe"
+Name "LocalCutout 1.8.3"
+!ifdef OFFLINE
+OutFile "../deliverables/LocalCutout-1.8-Workspace-r3-Offline-Setup.exe"
+!else ifdef UPGRADE_ONLY
+OutFile "../deliverables/LocalCutout-1.8.3-Windows-x64-Update.exe"
 !else
-OutFile "../deliverables/LocalCutout-Desktop-v2.0.8-PS-Beta1.8-Setup.exe"
+OutFile "../deliverables/LocalCutout-1.8.3-Windows-x64-Setup.exe"
 !endif
 InstallDir "$LOCALAPPDATA\Programs\LocalCutoutGPUBeta"
 InstallDirRegKey HKCU "Software\LocalCutoutGPUBeta" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID zlib
 BrandingText "LocalCutout  /  by plxsd"
-VIProductVersion "2.0.8.0"
+VIProductVersion "1.8.3.0"
 VIAddVersionKey /LANG=1033 "ProductName" "LocalCutout"
 VIAddVersionKey /LANG=1033 "FileDescription" "LocalCutout Setup"
-VIAddVersionKey /LANG=1033 "FileVersion" "2.0.8 Beta 1.8"
+VIAddVersionKey /LANG=1033 "FileVersion" "1.8.3"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (c) 2026 plxsd; third-party notices included"
 
 VIAddVersionKey /LANG=1033 "CompanyName" "plxsd"
@@ -46,17 +48,15 @@ VIAddVersionKey /LANG=1033 "CompanyName" "plxsd"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "LocalCutout is installed"
-!define MUI_FINISHPAGE_TEXT "Created by plxsd.$\r$\nKeep LocalCutout running while using Photoshop.$\r$\n$\r$\nFor Photoshop 25 or later, select the plugin option below and confirm in Creative Cloud."
+!define MUI_FINISHPAGE_TEXT "Created by plxsd.$\r$\nKeep LocalCutout running while using Photoshop.$\r$\n$\r$\nOptional Photoshop plugin: open Plugins in LocalCutout to check compatibility and save the included CCX."
+!ifdef SUPPORT_URL
 !define MUI_FINISHPAGE_LINK "Support plxsd"
-!define MUI_FINISHPAGE_LINK_LOCATION "$INSTDIR\support.html"
-!define MUI_FINISHPAGE_LINK_COLOR "267E68"
+!define MUI_FINISHPAGE_LINK_LOCATION "${SUPPORT_URL}"
+!define MUI_FINISHPAGE_LINK_COLOR "2675B9"
+!endif
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Launch LocalCutout"
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
-!define MUI_FINISHPAGE_SHOWREADME
-!define MUI_FINISHPAGE_SHOWREADME_TEXT "Install or update the Photoshop plugin"
-!define MUI_FINISHPAGE_SHOWREADME_FUNCTION InstallPanel
-!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
 !insertmacro MUI_PAGE_FINISH
 UninstPage custom un.CleanupPage un.CleanupLeave
 !define MUI_UNCONFIRMPAGE_TEXT_TOP "$UninstallSummary"
@@ -70,7 +70,7 @@ Function ${Prefix}CheckRunning
   Pop $1
   System::Call 'kernel32::CloseHandle(p r0)'
   ${If} $1 == 183
-    MessageBox MB_ICONEXCLAMATION "Quit LocalCutout Desktop Beta from the tray first." /SD IDOK
+    MessageBox MB_ICONEXCLAMATION "Quit LocalCutout Desktop from the tray first." /SD IDOK
     Abort
   ${EndIf}
   System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\LocalCutoutGPUBetaLauncher") p.r0 ?e'
@@ -88,7 +88,11 @@ FunctionEnd
 Function .onInit
   SetShellVarContext current
   StrCpy $ExistingDir ""
-  StrCpy $WelcomeMessage "LocalCutout 1.8  /  CPU$\r$\n$\r$\nRemove backgrounds on this computer. The runtime is included. The first model download needs internet access.$\r$\n$\r$\nChoose a folder on the next screen. You can add the Photoshop plugin after setup."
+!ifdef OFFLINE
+  StrCpy $WelcomeMessage "LocalCutout 1.8.3  /  CPU$\r$\n$\r$\nRemove backgrounds on this computer. The runtime and BiRefNet Lite are included. The default model works offline.$\r$\n$\r$\nChoose a folder on the next screen. You can add the Photoshop plugin after setup."
+!else
+  StrCpy $WelcomeMessage "LocalCutout 1.8.3  /  CPU$\r$\n$\r$\nRemove backgrounds on this computer. The runtime is included. The first model download needs internet access.$\r$\n$\r$\nChoose a folder on the next screen. You can add the Photoshop plugin after setup."
+!endif
   ReadRegStr $ExistingDir HKCU "Software\LocalCutoutGPUBeta" "InstallDir"
   ${If} $ExistingDir != ""
     IfFileExists "$ExistingDir\.localcutout-gpu-install" registered_valid registered_missing
@@ -190,13 +194,6 @@ Function VerifyDirectory
   Delete "$INSTDIR\.cutout-write-check"
 FunctionEnd
 
-Function InstallPanel
-  ClearErrors
-  ExecShell "open" "$INSTDIR\LocalCutout-PS-1.8.ccx"
-  IfErrors 0 +2
-  MessageBox MB_ICONINFORMATION "Open Adobe Creative Cloud, then double-click:$\r$\n$INSTDIR\LocalCutout-PS-1.8.ccx"
-FunctionEnd
-
 Function LaunchApp
   ExecShell "open" "$SYSDIR\wscript.exe" '$\"$INSTDIR\Launch.vbs$\"'
 FunctionEnd
@@ -222,9 +219,14 @@ Section "LocalCutout and runtime" SEC_MAIN
     ${EndIf}
     backup_done:
   ${EndIf}
-  File "../LocalCutout-PS-1.8.ccx"
-  File "../history-beta/LocalCutout-History/support.html"
-  File "../plugin/support-qr.png"
+  File /oname=LocalCutout-PS-1.8.ccx "../LocalCutout-PS-1.8.5.ccx"
+!ifdef OFFLINE
+  File "../../BiRefNet-LICENSE.txt"
+  SetOutPath "$INSTDIR\data\models-cache\models\birefnet-general-lite"
+  File /oname=birefnet-general-lite.onnx "../../lite.onnx"
+  SetOutPath "$INSTDIR"
+!endif
+  Delete "$INSTDIR\Plugin-Install-Help.ps1"
   Delete "$INSTDIR\LocalCutout-PS-1.6.ccx"
   Delete "$INSTDIR\LocalCutout-PS-1.7.ccx"
   ; Runtime and Python dependencies are embedded; the model is separate.
@@ -235,6 +237,8 @@ Section "LocalCutout and runtime" SEC_MAIN
   File "../history-beta/LocalCutout-History/portable_bootstrap.py"
   File "../history-beta/LocalCutout-History/run.py"
   File "../history-beta/LocalCutout-History/cutout.ico"
+  File "../history-beta/LocalCutout-History/tray.ico"
+  File /oname=LocalCutout-glass.ico "../history-beta/LocalCutout-History/cutout.ico"
   File "../history-beta/LocalCutout-History/README.md"
   File "../history-beta/LocalCutout-History/START_HERE.html"
   File "../history-beta/LocalCutout-History/VALIDATION.md"
@@ -250,7 +254,7 @@ Section "LocalCutout and runtime" SEC_MAIN
 !endif
   SetOutPath "$INSTDIR"
   FileOpen $0 "$INSTDIR\.localcutout-gpu-install" w
-  FileWrite $0 "LocalCutout GPU Beta 2.0.8 Beta 1.8"
+  FileWrite $0 "LocalCutout GPU Beta 1.8.3"
   FileClose $0
   CreateDirectory "$INSTDIR\data"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -273,15 +277,16 @@ Section "LocalCutout and runtime" SEC_MAIN
     RMDir "$SMPROGRAMS\拾影 GPU Beta"
   ${EndIf}
   CreateDirectory "$SMPROGRAMS\LocalCutout"
-  CreateShortcut "$SMPROGRAMS\LocalCutout\LocalCutout.lnk" "$SYSDIR\wscript.exe" '$\"$INSTDIR\Launch.vbs$\"' "$INSTDIR\cutout.ico"
-  CreateShortcut "$DESKTOP\LocalCutout.lnk" "$SYSDIR\wscript.exe" '$\"$INSTDIR\Launch.vbs$\"' "$INSTDIR\cutout.ico"
+  CreateShortcut "$SMPROGRAMS\LocalCutout\LocalCutout.lnk" "$SYSDIR\wscript.exe" '$\"$INSTDIR\Launch.vbs$\"' "$INSTDIR\LocalCutout-glass.ico"
+  CreateShortcut "$DESKTOP\LocalCutout.lnk" "$SYSDIR\wscript.exe" '$\"$INSTDIR\Launch.vbs$\"' "$INSTDIR\LocalCutout-glass.ico"
   CreateShortcut "$SMPROGRAMS\LocalCutout\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
+  Delete "$SMPROGRAMS\LocalCutout\Photoshop installation help.lnk"
   WriteRegStr HKCU "Software\LocalCutoutGPUBeta" "InstallDir" "$INSTDIR"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayName" "LocalCutout PS Beta 1.8"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayVersion" "2.0.8 Beta 1.8"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayName" "LocalCutout 1.8.3"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayVersion" "1.8.3"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayIcon" "$INSTDIR\cutout.ico"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayIcon" "$INSTDIR\LocalCutout-glass.ico"
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "NoModify" 1
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "NoRepair" 1
 SectionEnd
@@ -346,14 +351,17 @@ Section "Uninstall"
   RMDir /r "$INSTDIR\runtime"
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\__pycache__"
-  Delete "$INSTDIR\support.html"
-  Delete "$INSTDIR\support-qr.png"
   Delete "$INSTDIR\LocalCutout-PS-1.8.ccx"
+  Delete "$INSTDIR\BiRefNet-LICENSE.txt"
+  Delete "$INSTDIR\Plugin-Install-Help.ps1"
   Delete "$INSTDIR\Launch.vbs"
   Delete "$INSTDIR\launcher.ps1"
   Delete "$INSTDIR\portable_bootstrap.py"
   Delete "$INSTDIR\run.py"
+  Delete "$INSTDIR\tray.ico"
+  Delete "$INSTDIR\LocalCutout-blue.ico"
   Delete "$INSTDIR\cutout.ico"
+  Delete "$INSTDIR\LocalCutout-glass.ico"
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\START_HERE.html"
   Delete "$INSTDIR\VALIDATION.md"
@@ -371,7 +379,7 @@ Section "Uninstall"
   IfFileExists "$INSTDIR\launcher.ps1" uninstall_incomplete
   IfFileExists "$INSTDIR\portable_bootstrap.py" uninstall_incomplete
   IfFileExists "$INSTDIR\run.py" uninstall_incomplete
-  IfFileExists "$INSTDIR\cutout.ico" uninstall_incomplete
+  IfFileExists "$INSTDIR\LocalCutout-glass.ico" uninstall_incomplete
   IfFileExists "$INSTDIR\README.md" uninstall_incomplete
   IfFileExists "$INSTDIR\START_HERE.html" uninstall_incomplete
   IfFileExists "$INSTDIR\VALIDATION.md" uninstall_incomplete
@@ -381,6 +389,7 @@ Section "Uninstall"
   IfFileExists "$INSTDIR\LICENSE-VC-RUNTIME.rtf" uninstall_incomplete
   IfFileExists "$INSTDIR\requirements.txt" uninstall_incomplete
   IfFileExists "$INSTDIR\Launch-Debug.cmd" uninstall_incomplete
+  IfFileExists "$INSTDIR\Plugin-Install-Help.ps1" uninstall_incomplete
   Goto files_removed
   uninstall_incomplete:
     MessageBox MB_ICONEXCLAMATION "Files are in use. Close LocalCutout and retry. Uninstaller retained." /SD IDOK
@@ -395,6 +404,7 @@ Section "Uninstall"
   Delete "$DESKTOP\LocalCutout.lnk"
   Delete "$SMPROGRAMS\LocalCutout\LocalCutout.lnk"
   Delete "$SMPROGRAMS\LocalCutout\Uninstall.lnk"
+  Delete "$SMPROGRAMS\LocalCutout\Photoshop installation help.lnk"
   RMDir "$SMPROGRAMS\LocalCutout"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta"
   DeleteRegKey HKCU "Software\LocalCutoutGPUBeta"

@@ -13,7 +13,7 @@ try{chinese=localStorage.getItem('lc-lang')==='zh'}catch(e){}
 function LC(en,zh){return chinese?zh:en}
 function serverText(s){return chinese?messageText(s):s}
 function renderLanguage(){
- const names={support:['Support plxsd','打赏 plxsd'],probe:['Check connection','检测本机连接'],tip:['Right-click the LocalCutout tray icon → Copy Photoshop pairing code','右键 LocalCutout 托盘图标 → 复制 Photoshop 配对码'],pair:['Connect','连接本机引擎'],force:['AI only','仅用 AI 精抠'],go:['Remove background','一键抠图'],stop:['Cancel batch','取消当前批次'],note:['CPU · Editable mask','本机 CPU · 可编辑蒙版'],connect:['Pair again','重新配对'],lang:['中文','English']};
+ const names={support:['♡  Support plxsd','♡  打赏 plxsd'],probe:['Check connection','检测本机连接'],tip:['Right-click the LocalCutout tray icon → Copy Photoshop pairing code','右键 LocalCutout 托盘图标 → 复制 Photoshop 配对码'],pair:['Connect','连接本机引擎'],force:['AI only','仅用 AI 精抠'],go:['Remove background','一键抠图'],stop:['Cancel batch','取消当前批次'],note:['CPU · Editable mask','本机 CPU · 可编辑蒙版'],connect:['Pair again','重新配对'],lang:['中文','English']};
  for(const id of Object.keys(names))if($(id))$(id).textContent=names[id][chinese?1:0];
  if($('code').setAttribute)$('code').setAttribute('placeholder',LC('Paste 32-character code','粘贴 32 位配对码'));
 }
@@ -53,7 +53,7 @@ function check(){if(cancel)throw Error(LC("Cancelled","已取消"))}
 function pairing(on){$('pairbox').style.display=on?'block':'none';$('go').disabled=on||busy}
 async function api(path,method='GET',body,extra={}){
  let res;
- try{res=await fetch(base+path,{method,headers:{...(key && path!='/pair'?{Authorization:'Bearer '+key}:{}),...extra},...(body?{body}:{})})}
+ try{res=await fetch(base+path,{method,headers:{'X-LocalCutout-Panel':'1.8.5',...(key && path!='/pair'?{Authorization:'Bearer '+key}:{}),...extra},...(body?{body}:{})})}
  catch(e){
   if(/manifest entry not found|permission denied/i.test(e.message))throw Error(LC("Photoshop blocked the local connection: ","Photoshop 拒绝本机连接：")+base+'. ');
   throw Error(LC("Cannot connect. Start LocalCutout. ","无法连接本机引擎，请确认LocalCutout桌面端已启动。")+e.message)
@@ -80,9 +80,41 @@ $('pair').addEventListener('click',async()=>{
   pairing(false);state(LC("Connected. Select a pixel layer.","已连接。请选择要抠图的图片层。"))
  }catch(e){state(e.message)}finally{$('pair').disabled=false}
 });
+function sourceDocument(id){
+ const d=app.documents.find(item=>item.id===id);
+ if(!d)throw Error(LC("Source document closed.","原文档已关闭"));
+ return d
+}
+function active(id){return app.documents.length>0 && app.activeDocument?.id===id}
+async function whenAvailable(id,lid,label,operation,foregroundOnly=false,ready=false){
+ let retryBusy=0;
+ while(true){
+  check();
+  const d=sourceDocument(id);
+  if(!d.layers.find(l=>l.id===lid))throw Error(LC("Source layer missing or grouped.","目标已删除或移入组内"));
+  if(foregroundOnly&&!active(id)){
+   state(label+(ready?LC(" · Return to apply mask: "," · 蒙版已就绪，切回后自动应用："):LC(" · Return to read: "," · 切回后继续读取："))+d.name);
+   await wait(450);
+   continue
+  }
+  const background=!active(id);
+  try{return await operation()}
+  catch(e){
+   check();
+   sourceDocument(id);
+   if(e.uncertain)throw e;
+   if((!foregroundOnly&&background)||!active(id)){
+    foregroundOnly=true;
+    continue
+   }
+   if(!e.busy||++retryBusy>10)throw e;
+   state(label+LC(" · Waiting for Photoshop"," · 等待 Photoshop 空闲"));
+   await wait(500)
+  }
+ }
+}
 function doc(id){
- let d=app.activeDocument;
- if(!d||d.id!==id)throw Error(LC("Document changed. Nothing written.","文档已切换，未写入"));
+ const d=sourceDocument(id);
  if(d.mode!==constants.DocumentMode.RGB||d.bitsPerChannel!==constants.BitsPerChannelType.EIGHT)throw Error(LC("Use an 8-bit RGB document.","仅支持 RGB 8 位文档"));
  return d
 }
@@ -112,7 +144,8 @@ async function inPS(stage,fn){
   return result
  }catch(e){
   const msg=String(e.message||e);
-  if(e.number===9)throw Error(stage+LC(": Photoshop is busy. Finish the current action and retry.","：Photoshop 正忙，请完成当前操作后重试"));
+  if(e.uncertain)throw e;
+  if(e.number===9)throw Object.assign(Error(stage+LC(": Photoshop is busy. Finish the current action and retry.","：Photoshop 正忙，请完成当前操作后重试")),{busy:true});
   if(/modal scope|ps_executeasmodal/i.test(msg))throw Error(stage+LC(": Photoshop denied the operation (modal scope).","：Photoshop 未允许此操作（modal scope）"));
   throw Error(stage+': '+msg)
  }
@@ -146,6 +179,8 @@ async function verify(id,lid,src){
  return now.version
 }
 async function write(id,lid,src,mask){
+ let uncertain=false;
+ try{
  if(mask.length!==src.w*src.h)throw Error(LC("Invalid mask length.","蒙版长度错误"));
  const version=await verify(id,lid,src);check();
  await inPS(LC("Apply mask","写入蒙版"),async ctx=>{
@@ -153,31 +188,38 @@ async function write(id,lid,src,mask){
  try{
    check();let {l,bg}=await inspect(id,lid);
    if(doc(id).activeHistoryState.id!==version||bg!==src.bg)throw Error(LC("Document changed. Retry.","文档又有变动，请重试"));
+   if(bg&&!active(id))throw Error(LC("Return to source","请切回原文档"));
    let hist=await ctx.hostControl.suspendHistory({documentID:id,name:LC("LocalCutout · Remove background","LocalCutout · 一键抠图")}),ok=false;
    try{
+    uncertain=true;
     let target=bg?await l.duplicate():l;
     if(bg&&target.isBackgroundLayer)throw Error(LC("Cannot duplicate background.","背景副本建立失败"));
     check();
     await imaging.putLayerMask({documentID:id,layerID:target.id,imageData:data,replace:true,targetBounds:{left:src.x,top:src.y}});
     if(bg)l.visible=false;
     check();if(ctx.isCancelled)throw Error(LC("Cancelled","已取消"));ok=true
-   }finally{await ctx.hostControl.resumeHistory(hist,ok)}
+   }finally{await ctx.hostControl.resumeHistory(hist,ok);uncertain=ok}
  }finally{data.dispose()}
  })
+ }catch(e){
+  // Never retry when a commit or rollback was not confirmed.
+  if(uncertain)throw Object.assign(Error(String(e.message||e)),{uncertain:true});
+  throw e
+ }
 }
 const phases=()=>({white_check:LC("Checking white background","检测白底"),white_done:LC("Making mask","生成白底蒙版"),queued:LC("Queued","排队中"),reading:LC("Reading pixels","读取像素"),initializing:LC("Starting","初始化"),model_loading:LC("Loading model","加载模型"),backend_ready:LC("Model ready","模型就绪"),inference:LC("Finding subject","识别主体"),refining:LC("Refining edges","修整边缘"),exporting:LC("Creating mask","生成蒙版")});
 async function one(id,lid,label){
  const begin=Date.now();let stats={};
  const st=await api('/status');check();
  if(st.phase!=='ready'||!st.memory)throw Error(st.memory?LC("Model not ready. Check the tray.","模型未就绪，请查看托盘"):LC("Memory check failed or less than 2 GB RAM available. Retry later.","可用内存不足 2 GB，已停止，请稍后重试"));
- let s=await read(id,lid);check();
+ let s=await whenAvailable(id,lid,label,()=>read(id,lid));check();sourceDocument(id);
  let body=s.raw.byteLength===s.raw.buffer.byteLength?s.raw.buffer:s.raw.slice().buffer;
  let job=await api('/jobs?w='+s.w+'&h='+s.h+'&c='+s.c+'&auto='+($('force').checked?'false':'true'),'POST',body,{'Content-Type':'application/octet-stream'});
  current='/jobs/'+job.id;
  try{
   let start=Date.now();
   while(true){
-   check();let j=await api(current);check();
+   check();sourceDocument(id);let j=await api(current);check();
    if(j.phase==='done'){stats=j;break}
    if(j.phase==='failed'||j.phase==='cancelled')throw Error(serverText(j.error)||LC("Task cancelled","任务取消"));
    state(label+' · '+(phases()[j.phase]||LC("Processing","处理中"))+LC(" · Stage "," · 本阶段 ")+Math.floor(j.elapsed==null?(Date.now()-start)/1000:j.elapsed)+LC(" s · Total "," 秒 · 共 ")+Math.floor((Date.now()-begin)/1000)+LC(" s"," 秒"));
@@ -185,7 +227,7 @@ async function one(id,lid,label){
   }
   let mask=await api(current+'/mask');check();state(label+LC(" · Checking layer"," · 核对图层"));
   const writing=Date.now();
-  await write(id,lid,s,mask);
+  await whenAvailable(id,lid,label,()=>write(id,lid,s,mask),!!s.bg,true);
   const t=stats.times||{},sec=v=>Number(v||0).toFixed(1)+LC(" s"," 秒");
   const info=!stats.times?LC("Legacy engine","旧引擎"):stats.route==='white'?LC("White background ","白底快抠 ")+sec(t.white_check):LC("AI · Load ","AI · 初始化及加载 ")+sec((t.initializing||0)+(t.model_loading||0))+LC(" · Detect "," · 识别 ")+sec(t.inference);
   return info+LC(" · Apply "," · 核对及写入 ")+sec((Date.now()-writing)/1000)+LC(" · Total "," · 总计 ")+sec((Date.now()-begin)/1000)
@@ -205,12 +247,12 @@ $('go').addEventListener('click',async()=>{
   let n=0,done=0,skipped=0;
   for(let item of items){
    if(cancel)break;
-   let label=(n+1)+' / '+items.length+' · '+item.name;
+   let label=(sourceDocument(id).name||'#'+id)+' · '+(n+1)+' / '+items.length+' · '+item.name;
    state(label+LC(" · Checking layer"," · 检查图层"));
    try{
-    try{await inPS(LC("Check layer","检查图层"),()=>inspect(id,item.id))}catch(e){skipped++;log(item.name+LC(": Skipped · ","：跳过 · ")+e.message);continue}
+    try{await whenAvailable(id,item.id,label,()=>inPS(LC("Check layer","检查图层"),()=>inspect(id,item.id)))}catch(e){check();sourceDocument(id);skipped++;log(item.name+LC(": Skipped · ","：跳过 · ")+e.message);continue}
     const info=await one(id,item.id,label);done++;log(item.name+LC(" · Mask applied · "," · 已加蒙版 · ")+info)
-   }catch(e){if(cancel)break;log(item.name+': '+e.message);if(/连接|内存|模型未就绪|配对|不匹配或任务|文档已切换|connect|memory|model not ready|pair|expired job|document changed/i.test(e.message))break}
+   }catch(e){if(cancel)break;log(item.name+': '+e.message);if(e.uncertain||/Source document closed|原文档已关闭|连接|内存|模型未就绪|配对|不匹配或任务|文档已切换|connect|memory|model not ready|pair|expired job|document changed/i.test(e.message))break}
    finally{n++;$('bar').style.width=(100*n/items.length)+'%'}
   }
   state((cancel?LC("Cancelled","已取消"):LC("Finished","处理结束"))+LC(" · Done "," · 成功 ")+done+' / '+items.length+LC(" · Skipped "," · 跳过 ")+skipped+LC(" · Failed or pending "," · 失败或未处理 ")+(items.length-done-skipped))

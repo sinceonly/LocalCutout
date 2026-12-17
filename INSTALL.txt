@@ -1,0 +1,5 @@
+LocalCutout 1.8.3 • Windows 10/11 x64 • by plxsd
+退出托盘程序，解压并运行 EXE。新电脑请使用 Setup，Update 仅适用于已装兼容 1.8 版的电脑。首次使用需联网下载模型。
+Photoshop 25.0+：打开 LocalCutout → 插件 → 安装 Photoshop 插件，在 Creative Cloud 确认。右键托盘图标复制配对码，在 PS 面板内连接。以后在插件页检查更新。
+Quit the tray app, extract and run the EXE. Use Setup on a new PC. Update requires a compatible 1.8 installation. Internet is required for the first model download.
+Photoshop 25.0+: open Plugins in LocalCutout, install and confirm in Creative Cloud. Copy a pairing code from the tray and connect in Photoshop. Check for future updates under Plugins.

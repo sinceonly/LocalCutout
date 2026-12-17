@@ -1,0 +1,7 @@
+plugin/*.js -text
+plugin/*.json -text
+plugin/*.html -text
+*.ccx binary
+*.ico binary
+*.bmp binary
+*.png binary

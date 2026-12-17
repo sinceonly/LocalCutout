@@ -15,7 +15,7 @@ def healthy() -> bool:
     try:
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(URL+'/api/health',timeout=1) as response:
             data = json.load(response)
-            return data.get('app')=='local-cutout' and data.get('local') is True and data.get('version')=='2.0.8-ps-beta18' and data.get('instance_id')==os.environ.get('CUTOUT_INSTANCE_ID')
+            return data.get('app')=='local-cutout' and data.get('local') is True and data.get('version')=='1.8.3' and data.get('instance_id')==os.environ.get('CUTOUT_INSTANCE_ID')
     except Exception:
         return False
 

@@ -2,9 +2,10 @@ name: Build and publish full Windows installer
 # Includes optional click-to-open support; never shown automatically.
 on:
   push:
+    branches: [main]
     paths:
       - '.github/workflows/publish-full.yml'
-      - 'scripts/build_runtime.py'
+      - 'RELEASE.md'
   workflow_dispatch:
 permissions:
   contents: write
@@ -23,6 +24,8 @@ jobs:
       - name: Build complete embedded runtime
         shell: pwsh
         run: |
+          python package_panel.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python scripts/build_runtime.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m pip install pytest httpx
@@ -40,14 +43,17 @@ jobs:
         run: |
           choco install nsis --yes --no-progress
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python package_panel.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path LocalCutout-PS-1.8.ccx)) { throw "Panel package missing" }
+
           $scriptText = Get-Content installer/localcutout-upgrade.nsi -Raw
           $scriptText = [regex]::Replace($scriptText, '"\.\./[^"]+"', { param($m) $m.Value.Replace('/', '\') })
           [IO.File]::WriteAllText((Join-Path $PWD 'installer/full-windows.nsi'), $scriptText)
           Push-Location installer
           & "C:/Program Files (x86)/NSIS/makensis.exe" /NOCD /V2 full-windows.nsi
+          $buildExit = $LASTEXITCODE
+          Pop-Location
+          if ($buildExit -ne 0) { exit $buildExit }
+          Push-Location installer
+          & "C:/Program Files (x86)/NSIS/makensis.exe" /NOCD /V2 /DUPGRADE_ONLY full-windows.nsi
           $buildExit = $LASTEXITCODE
           Pop-Location
           if ($buildExit -ne 0) { exit $buildExit }
@@ -60,51 +66,17 @@ jobs:
           $remove = Start-Process "$dir\Uninstall.exe" -ArgumentList "/S _?=$dir" -PassThru -Wait
           if ($remove.ExitCode -ne 0 -or (Test-Path "$dir\runtime") -or (Test-Path "$dir\app") -or !(Test-Path "$dir\data\result.png")) { throw "Uninstall check failed" }
           Write-Host "Clean install and uninstall passed; user data retained"
-          New-Item -ItemType Directory -Path release-stage
-          Copy-Item $exe.FullName release-stage/LocalCutout-Setup.exe
-          @"
-          LocalCutout 1.8 Beta / Created by plxsd
-          完整安装包：适用于从未安装过 LocalCutout 的 Windows 10/11 64 位电脑。
-          解压并运行 LocalCutout-Setup.exe。无需先装旧版或单独配置 Python。
-          First launch downloads the AI model. Internet access is required.
-          首次使用仍需联网下载 AI 模型。此安装包内置运行环境，不内置模型权重。
-          Photoshop 25.0+: select Install or update the Photoshop plugin on completion and confirm in Creative Cloud.
-          PS 2024 或更新：完成页勾选安装插件，并在 Creative Cloud 中确认。
-          Keep LocalCutout running. Copy a pairing code from the tray and paste into the panel.
-          保持后台运行，从系统托盘复制 Photoshop 配对码到插件。
-          English / 简体中文: browser top bar, plugin top button, tray Language menu.
-          本版仍为 Beta。自动测试不能替代各电脑的 Windows/Photoshop 实机验证。
-          "@ | Set-Content release-stage/Readme.txt -Encoding utf8
-          Compress-Archive release-stage/* LocalCutout-1.8-Windows-x64-Setup.zip
-          $hash = (Get-FileHash LocalCutout-1.8-Windows-x64-Setup.zip -Algorithm SHA256).Hash.ToLower()
-          "$hash  LocalCutout-1.8-Windows-x64-Setup.zip" | Set-Content SHA256SUMS.txt -Encoding ascii
-      - name: Publish complete package and remove update-only asset
+          foreach ($kind in 'Setup','Update') {
+            $name = "LocalCutout-1.8.3-Windows-x64-$kind"
+            Compress-Archive -Path "deliverables/$name.exe","INSTALL.txt" -DestinationPath "$name.zip"
+          }
+          Get-FileHash -Path *.zip,LocalCutout-PS-1.8.5.ccx -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content SHA256SUMS.txt -Encoding ascii
+      - name: Publish stable desktop and standalone Photoshop update
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cat > release-notes.md <<'NOTES'
-          ## LocalCutout 1.8 Beta · Created by plxsd
-          ### 中文
-          **新电脑请下载 LocalCutout-1.8-Windows-x64-Setup.zip。这是完整安装包，无需任何旧版。**
-          包含桌面后台、浏览器批量抠图、Photoshop 插件、Python 运行环境和依赖。
-          Windows 10/11 x64，Photoshop 25.0+。首次 AI 模型下载需要网络，不是完全离线包。
-          解压运行安装程序；安装完成页勾选安装 PS 插件，并在 Creative Cloud 中确认。
-          默认英文，支持简体中文切换。CPU 推理，不调用 GPU 抠图。
-          本包插件已修复为 Beta 1.8.1：语言按钮固定在顶部，下方内容可滚动。模型保持不变。
-          本版包含 plxsd 署名。此前只提供更新的附件已撤下。
-          ### English
-          **Download LocalCutout-1.8-Windows-x64-Setup.zip for a fresh installation. No previous version or Python setup required.**
-          Includes the desktop service, browser app, Photoshop panel and complete Windows runtime. Panel Beta 1.8.1 fixes the language button and scrolling; the model is unchanged.
-          Windows 10/11 x64. Photoshop 25.0+ for the panel. An internet connection is required for the first AI model download.
-          Extract and run setup. Select the Photoshop plugin option on completion and confirm in Creative Cloud.
-          This remains a beta. Automated runtime checks and tests do not replace real-device Photoshop testing.
-          GitHub source archives are not installers. Verify downloads with SHA256SUMS.txt.
-          NOTES
-          cp LocalCutout-PS-1.8.ccx LocalCutout-PS-1.8.1.ccx
-          gh release upload v2.0.8-beta LocalCutout-PS-1.8.1.ccx LocalCutout-1.8-Windows-x64-Setup.zip LocalCutout-PS-1.8.ccx SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
-          gh release edit v2.0.8-beta --repo "$GITHUB_REPOSITORY" --title "LocalCutout 1.8 Beta · Full Windows Installer" --notes-file release-notes.md --prerelease
-          assets=$(gh release view v2.0.8-beta --json assets --jq '.assets[].name')
-          if grep -Fxq 'LocalCutout-1.8-Update.zip' <<< "$assets"; then
-            gh release delete-asset v2.0.8-beta LocalCutout-1.8-Update.zip --yes
-          fi
+          set -euo pipefail
+          gh release create v1.8.3 --target "$GITHUB_SHA" --title "LocalCutout 1.8.3 · 重大更新 | Photoshop plugin updates" --notes-file RELEASE.md --draft LocalCutout-1.8.3-Windows-x64-{Setup,Update}.zip LocalCutout-PS-1.8.5.ccx SHA256SUMS.txt
+          gh release edit v1.8.3 --draft=false --latest

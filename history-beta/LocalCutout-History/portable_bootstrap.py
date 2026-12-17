@@ -1,5 +1,7 @@
 """Portable preflight, verified/resumable model download and local-service lifecycle."""
 import hashlib
+import threading
+from concurrent.futures import Future
 import http.client
 import json
 import os
@@ -10,7 +12,7 @@ import urllib.request
 import urllib.error
 from pathlib import Path
 
-VERSION='2.0.8-ps-beta18'
+VERSION='1.8.3'
 URL='http://127.0.0.1:8769'
 MODEL_URL='https://github.com/danielgatis/rembg/releases/download/v0.0.0/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx'
 MODEL_MD5='4fab47adc4ff364be1713e97b7e66334'
@@ -18,6 +20,44 @@ MODEL_MD5='4fab47adc4ff364be1713e97b7e66334'
 
 class Cancelled(Exception):
     pass
+
+
+class RetryRequested(Exception):
+    pass
+
+
+def connect(request, cancelled, opener):
+    # Bound the entire handshake (including DNS and redirects). Only the caller
+    # writes the checkpoint. Late responses are closed without touching it.
+    response = Future()
+    def open_url():
+        try:
+            value = opener(request, timeout=12)
+        except Exception as exc:
+            if response.set_running_or_notify_cancel():
+                response.set_exception(exc)
+            return
+        if response.set_running_or_notify_cancel():
+            response.set_result(value)
+        else:
+            value.close()
+    deadline = time.monotonic() + 20
+    threading.Thread(target=open_url, daemon=True).start()
+    try:
+        while not response.done():
+            if cancelled():
+                raise Cancelled()
+            if time.monotonic() >= deadline:
+                raise TimeoutError('Model server connection timed out')
+            time.sleep(.1)
+    except BaseException:
+        if not response.cancel():
+            try:
+                response.result().close()
+            except Exception:
+                pass
+        raise
+    return response.result()
 
 
 def write_status(path, **data):
@@ -58,9 +98,9 @@ def fetch_model(target,url,digest,emit,cancelled,opener=None):
     offset=part.stat().st_size if part.exists() else 0
     request=urllib.request.Request(url,headers={'User-Agent':'LocalCutout-Portable-Beta'})
     if offset:request.add_header('Range',f'bytes={offset}-')
-    emit({'phase':'downloading','message':'Connecting to the model server','percent':None})
+    emit({'phase':'downloading','message':'Connecting to the model server','percent':None,'downloaded':offset})
     try:
-        response=(opener or urllib.request.urlopen)(request,timeout=30)
+        response=connect(request,cancelled,opener or urllib.request.urlopen)
     except urllib.error.HTTPError as exc:
         if exc.code==416 and offset:
             exc.close()
@@ -82,13 +122,18 @@ def fetch_model(target,url,digest,emit,cancelled,opener=None):
         else:
             raise ValueError('Unexpected response from the model server')
         downloaded=offset;started=time.monotonic()
+        if cancelled():raise Cancelled()
+        last_emit=0
         with part.open(mode) as stream:
             while True:
                 if cancelled():raise Cancelled()
-                chunk=response.read(1024*1024)
+                chunk=getattr(response,'read1',response.read)(256*1024)
                 if not chunk:break
                 stream.write(chunk);downloaded+=len(chunk)
-                elapsed=max(.001,time.monotonic()-started)
+                now=time.monotonic()
+                if last_emit and now-last_emit<.35 and downloaded!=total:continue
+                last_emit=now
+                elapsed=max(.001,now-started)
                 speed=(downloaded-offset)/elapsed
                 eta=(total-downloaded)/speed if total and speed else None
                 description=f'Downloading model: {downloaded/1048576:.1f} MB'
@@ -109,7 +154,7 @@ def prepare_model(target,url,digest,emit,cancelled,wait=time.sleep):
     for attempt in range(5):
         if cancelled():raise Cancelled()
         try:
-            return fetch_model(target,url,digest,emit,cancelled)
+            return fetch_model(target,url,digest,lambda event: emit(dict(event,attempt=attempt+1)),cancelled)
         except (TimeoutError,ConnectionError,urllib.error.URLError,http.client.IncompleteRead) as exc:
             if isinstance(exc,urllib.error.HTTPError) and exc.code not in (408,429,500,502,503,504):raise
             print(f'Model download attempt {attempt+1}/5 failed: {type(exc).__name__}: {exc}',file=sys.stderr,flush=True)
@@ -228,6 +273,10 @@ def main():
     web_available=False
     def emit(value):write_status(status_file,web_available=web_available,**value)
     cancelled=stop_file.exists
+    def check_download():
+        if cancelled():return True
+        if retry_file.exists():raise RetryRequested()
+        return False
     server=None;logs=[]
     try:
         emit({'phase':'starting','message':'Starting the local service. The engine loads on first use.','percent':None})
@@ -250,8 +299,11 @@ def main():
             if need_prepare:
                 need_prepare=False
                 try:
-                    prepare_default(state,old_models,emit,cancelled)
+                    prepare_default(state,old_models,emit,check_download)
                     emit({'phase':'ready','message':'Ready. The first cutout loads the model. Later images reuse it.','percent':100,'url':URL})
+                except RetryRequested:
+                    emit({'phase':'retrying','message':'Restarting model connection','percent':None})
+                    continue
                 except Cancelled:raise
                 except Exception as exc:
                     print(f'Model preparation failed: {type(exc).__name__}: {exc}',file=sys.stderr,flush=True)

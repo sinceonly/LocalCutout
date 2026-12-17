@@ -1,21 +1,45 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LocalCutout · 本地批量抠图</title><link rel="stylesheet" href="/static/style.css?v=18"><script src="/static/download-zh.js?v=18" defer></script><script src="/static/app-zh.js?v=18" defer></script><script src="/static/language.js?v=18"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LocalCutout · 本地批量抠图</title><link rel="stylesheet" href="/static/style.css?v=183"><script src="/static/download-zh.js?v=183" defer></script><script src="/static/app-zh.js?v=183" defer></script><script src="/static/language.js?v=183"></script><script src="/static/preparation.js?v=183" defer></script><script defer src="/static/workspace.js?v=183"></script><link rel="icon" href="/static/brand.png?v=183"><script defer src="/static/plugin-center.js?v=183"></script></head>
 <body>
-<header><a class="brand" href="/">LocalCutout</a><div class="local"><i></i> 本机处理 · 图片无需上传云端</div><button type="button" id="locale" class="secondary">English</button></header>
-<main><section id="preparation-banner" class="note" role="status"><strong id="preparation-text">正在连接后台…</strong><progress id="preparation-progress" max="100"></progress><button id="preparation-retry" class="secondary" hidden>重试模型准备</button></section>
-<section class="intro"><div class="eyebrow">让素材，自由一点。</div><h1>去掉背景，<br>留下你想要的。</h1><p>一张，或一整批。拖入图片，导出干净的透明 PNG。</p></section>
-<div class="workspace">
-<aside><div class="step">01 / 处理设置</div><h2>选择适合素材的模型</h2><label for="model">抠图模型</label><select id="model"><option value="birefnet-general">通用 · BiRefNet（细节对比）</option><option value="birefnet-portrait">人像 · BiRefNet Portrait</option><option value="isnet-anime">动漫插画 · ISNet Anime</option><option value="birefnet-general-lite" selected>轻量 · BiRefNet Lite（默认）</option></select><p id="model-help" class="small">默认轻量模型，减少主体识别计算量；细小元素请检查是否完整。</p><label for="compute">计算设备</label><select id="compute"><option value="cpu">CPU · 设计工作兼容测试</option></select><p class="small">本版强制 CPU 推理，单张依次处理。保留原图尺寸；边缘质量请与旧版对比。</p><label for="edge">边缘处理</label><select id="edge"><option value="clean">清晰边缘 · 抗锯齿与去杂色</option><option value="natural">自然边缘 · 保留模型细节</option></select><p id="edge-help" class="small">适合服装、商品。增加轻微平滑及边缘颜色修正，会额外耗时；细发丝和透明材质建议对比自然模式。</p><div class="note"><strong>首次使用请留一点时间</strong><p>首次使用每种模型时需要联网下载。下载期间可能停留在第一张图片；之后会使用本机缓存。</p></div><div class="specs"><span>每批最多</span><b>50 张</b><span>单张文件</span><b>20 MB</b><span>支持格式</span><b>JPG / PNG / WebP</b></div><p class="small">输出保留源图尺寸。头发、玻璃与低对比边缘可能需要进一步修整。</p></aside>
-<section class="content"><div id="drop" class="drop" tabindex="0" role="button" aria-label="选择图片或拖入图片"><div class="upload-icon">＋</div><h2>把图片拖到这里</h2><p>也可以点击选择多张图片</p><span>JPG · PNG · WebP</span></div><input type="file" id="files" multiple accept="image/jpeg,image/png,image/webp" hidden>
-<div class="toolbar"><div><strong id="summary">还没有选择图片</strong><p id="hint">在你的电脑上完成抠图，无积分、无按张收费。</p></div><button id="cancel" class="secondary" hidden>取消当前批次</button><button id="start" class="primary" disabled>开始抠图 <span>↗</span></button></div>
+<header><strong class="brand"><img src="/static/brand.png?v=183" width="30" height="30" alt="">LocalCutout</strong>
+<nav><button data-tab="work">工作台</button><button data-tab="history">历史记录</button><button data-tab="plugins">插件</button></nav>
+<span class="local">●　本机处理 · CPU</span><button id="heart" aria-label="打赏 plxsd" title="打赏 plxsd"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M12 21 3.4 12.6C-2 6.7 5.5-1 12 5.3 18.5-1 26 6.7 20.6 12.6Z"/></svg></button><button id="locale">English</button></header>
+<dialog id="support"><form method="dialog"><button aria-label="关闭">×</button></form><h2>谢谢你的打赏～</h2><img id="qr" width="240" alt="微信打赏码"><p>Made with love by plxsd.</p></dialog><main><section id="preparation-banner" class="note" role="status"><strong id="preparation-text">正在连接后台…</strong><progress id="preparation-progress" max="100"></progress><button id="preparation-retry" class="secondary" hidden>重试模型准备</button></section>
+<div id="work" class="workspace">
+<section class="content">
+<div id="viewer" hidden>
+<div class="bar"><strong id="filename"></strong><small id="size"></small><div class="tabs"><button data-mode="original">原图</button><button data-mode="compare">对比</button><button data-mode="result">结果</button></div></div>
+<div id="canvas"><div id="stack"><img id="before" alt=""><img id="after" alt=""><i id="line"></i><input type="range" min="0" max="100" value="50" id="split" aria-label="对比位置"></div></div>
+<div class="bar"><button id="minus">−</button><button id="zoom">100%</button><button id="plus">＋</button><span id="status"></span><label for="backdrop">检查背景</label><select id="backdrop"><option value="checker">棋盘格</option><option value="dark">深色</option><option value="white">白色</option></select></div>
+</div>
+<div id="strip"><div id="results"></div>
+<div id="drop" class="drop" tabindex="0" role="button" aria-label="选择图片或拖入图片"><div class="upload-icon">＋</div><h2>把图片拖到这里</h2><p>也可以点击选择多张图片</p><span>JPG · PNG · WebP</span></div><input type="file" id="files" multiple accept="image/jpeg,image/png,image/webp" hidden></div>
+<div id="empty">支持一次导入 50 张图片，每张不超过 20 MB。</div>
 <div id="save-status" role="status" aria-live="polite" hidden></div><div id="message" role="status" aria-live="polite" hidden></div>
-<div id="progress-wrap" hidden><div class="progress-top"><span id="progress-text">准备处理</span><span id="progress-number">0%</span></div><progress id="progress" value="0" max="100"></progress><p id="device-text" class="small">计算设备将在模型加载后确认</p><p id="phase-text" class="small" role="status">准备处理</p><p id="timing-text" class="small">已用时 0 秒 · 剩余时间暂无法估算</p><p id="activity-text" class="small"></p></div>
-<div class="results-bar"><div class="step">02 / 预览与下载</div><div class="actions"><label for="backdrop">检查背景</label><select id="backdrop"><option value="checker">棋盘格</option><option value="dark">深色</option><option value="white">白色</option></select><button id="clear" class="secondary" disabled>清空工作区</button><a id="download-all" class="primary disabled" aria-disabled="true">下载全部 ZIP</a></div></div>
-<div id="empty" class="empty"><div class="empty-shapes"><span></span><span></span><span></span></div><p>你的透明素材，会出现在这里。</p></div><div id="results" class="grid"></div>
-</section></div>
-<section class="history-panel"><div class="results-bar"><div><div class="step">03 / 本机历史记录</div><p id="history-summary" class="small">正在读取</p></div><button id="history-refresh" class="secondary">刷新历史</button></div><p class="small">原图和结果保存在安装目录，不上传云端，不自动删除。关闭程序后仍可查看下载；请定期删除不需要的记录释放磁盘空间。</p><div id="history-list"></div><div class="actions"><button id="history-prev" class="secondary">上一页</button><span id="history-page"></span><button id="history-next" class="secondary">下一页</button></div></section>
-<footer><a href="/api/diagnostics" download>导出错误日志</a> · 关闭启动面板会收起到系统托盘；任务与结果保存在本机历史。<br>模型在本机运行。首次安装与下载模型需要网络。<span>LocalCutout · v2.0 PS Beta 1.8 · CPU · by plxsd</span></footer>
-</main>
+</section>
+<aside><div class="settings"><h2>处理设置</h2>
+<label for="model">抠图模型</label><select id="model"><option value="birefnet-general">通用 · BiRefNet（细节对比）</option><option value="birefnet-portrait">人像 · BiRefNet Portrait</option><option value="isnet-anime">动漫插画 · ISNet Anime</option><option value="birefnet-general-lite" selected>轻量 · BiRefNet Lite（默认）</option></select><p id="model-help">首次使用需联网下载模型，之后可在本机复用。</p>
+<div hidden><select id="compute"><option value="cpu">CPU</option></select></div>
+<label for="edge">边缘处理</label><select id="edge"><option value="clean">清晰边缘 · 抗锯齿与去杂色</option><option value="natural">自然边缘 · 保留模型细节</option></select><p id="edge-help">轻微平滑边缘并去除杂色。</p>
+<hr><h2>导出设置</h2><p class="bar">格式<b>透明 PNG</b></p><p class="bar">尺寸<b>原图尺寸</b></p>
+</div>
+<div class="controls"><div id="progress-wrap" hidden><div class="progress-top"><span id="progress-text">准备处理</span><span id="progress-number">0%</span></div><progress id="progress" value="0" max="100"></progress><p id="device-text" class="small">计算设备将在模型加载后确认</p><p id="phase-text" class="small" role="status">准备处理</p><p id="timing-text" class="small">已用时 0 秒 · 剩余时间暂无法估算</p><p id="activity-text" class="small"></p></div>
+<div class="toolbar"><div><strong id="summary">还没有选择图片</strong><p id="hint">在你的电脑上完成抠图，无积分、无按张收费。</p></div><button id="cancel" class="secondary" hidden>取消当前批次</button><button id="start" class="primary" disabled>开始抠图 <span>↗</span></button></div>
+<a id="download-all" class="primary disabled" aria-disabled="true">导出全部 ZIP</a>
+<button id="current" disabled>导出当前图片</button><button id="clear" disabled>清空工作区</button></div></aside></div>
+<section class="history-panel" id="history" hidden><div class="results-bar"><div><div class="step">本机历史记录</div><p id="history-summary" class="small">正在读取</p></div><button id="history-refresh" class="secondary">刷新历史</button></div><p class="small">原图和结果保存在安装目录，不上传云端，不自动删除。关闭程序后仍可查看下载；请定期删除不需要的记录释放磁盘空间。</p><div id="history-list"></div><div class="actions"><button id="history-prev" class="secondary">上一页</button><span id="history-page"></span><button id="history-next" class="secondary">下一页</button></div></section>
+<section id="plugins" hidden>
+<div class="bar"><span class="ps">Ps</span><div><h1>Photoshop</h1><span id="versions">内置版本 1.8.5 · Windows x64</span></div><button id="check">重新检测</button></div>
+<div id="release-info"><b id="headline">本次更新：统一蓝色图标，在面板中加入爱心打赏入口。</b><p id="online" role="status"></p></div>
+<div class="actions"><button class="primary" id="install">安装 Photoshop 插件</button><button id="refresh">检查更新</button>
+<details id="more"><summary aria-label="更多">•••</summary><div><a id="package" href="/api/plugins/photoshop/package" download>保存内置 CCX</a><button id="copy">复制检测结果</button></div></details></div>
+<p id="launch-note" role="status"></p><h2>安装条件</h2><div id="report" role="status"></div>
+<h2>如何安装</h2>
+<p>1. 点击安装或更新，在 Adobe Creative Cloud 中确认。未能打开时，可从「•••」保存内置 CCX 后双击。</p>
+<p>2. 在 Photoshop → 插件中打开 LocalCutout。右键托盘图标复制配对码，粘贴至插件并连接。</p>
+<p>3. 回到这里重新检测，查看本次启动后的通信记录。版本符合要求不代表 Adobe 已确认安装。</p>
+<p>未找到 Photoshop 或安装报错？请打开 Photoshop 和 Creative Cloud，再点击「重新检测」。仍有问题时，可复制检测结果并附上 Adobe 报错。</p></section>
+</main><footer><a href="/api/diagnostics" download>导出错误日志</a><span>LocalCutout 1.8.3 · by plxsd</span></footer>
 <template id="card-template"><article class="card"><div class="card-title"><strong></strong><span class="badge">等待处理</span></div><div class="pair"><div class="preview original"><img alt="原图"><span>原图</span></div><div class="preview output checker"><img alt="抠图结果" hidden><div class="placeholder">等待处理</div><span>结果</span></div></div><p class="metrics small"></p><p class="error" hidden></p><a class="single disabled" aria-disabled="true">下载 PNG ↓</a></article></template>
-<footer><button id="support-button" class="secondary">打赏 plxsd</button></footer><dialog id="support-dialog" style="border:0;border-radius:12px;padding:24px;text-align:center"><h2>plxsd</h2><p>谢谢你的打赏～</p><p>Thank you for your support!</p><img src="/static/support-qr.png" alt="WeChat support QR code" width="300" height="301" style="max-width:100%;height:auto"><form method="dialog"><button>Close / 关闭</button></form></dialog><script src="/static/support.js"></script></body></html>
+</body></html>

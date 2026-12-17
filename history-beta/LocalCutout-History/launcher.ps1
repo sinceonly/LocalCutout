@@ -39,13 +39,13 @@ $script:startedAt = Get-Date
 $script:quitting = $false
 $script:balloonShown = $false
 $form = New-Object System.Windows.Forms.Form
-$form.Text = (LocalText 'LocalCutout · CPU Beta' 'LocalCutout · CPU 测试版')
+$form.Text = (LocalText 'LocalCutout · CPU' 'LocalCutout · CPU')
 $form.Opacity = 0
 $form.ClientSize = New-Object System.Drawing.Size(720,444)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
-$form.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#F3F6F2')
+$form.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#F6FAFF')
 $form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI',10)
 $icon = New-Object System.Drawing.Icon((Join-Path $root 'cutout.ico'))
 $form.Icon = $icon
@@ -59,16 +59,16 @@ function Label($text,$x,$y,$width,$height,$size,$colour) {
     $form.Controls.Add($label)
     return $label
 }
-$title = Label (LocalText 'LocalCutout  /  by plxsd' 'LocalCutout  /  by plxsd') 36 28 640 42 21 '#254C40'
-$subtitle = Label (LocalText 'Local processing · PS Beta 1.8 · CPU' '后台常驻 · 本机处理 · v2.0 PS Beta 1.8') 38 79 640 28 10 '#688078'
-$heading = Label (LocalText 'Getting started' '准备开始') 38 132 640 34 15 '#254C40'
-$detail = Label (LocalText 'Checking the runtime and model cache.' '检查内置环境。首次需要准备默认模型，可复用旧版缓存。') 38 175 640 66 10 '#587268'
+$title = Label (LocalText 'LocalCutout  /  by plxsd' 'LocalCutout  /  by plxsd') 36 28 640 42 21 '#14243B'
+$subtitle = Label (LocalText 'Local processing · 1.8.3 · CPU' '后台常驻 · 本机处理 · 1.8.3 · CPU') 38 79 640 28 10 '#617087'
+$heading = Label (LocalText 'Getting started' '准备开始') 38 132 640 34 15 '#14243B'
+$detail = Label (LocalText 'Checking the runtime and model cache.' '检查内置环境。首次需要准备约 973 MB 模型，可复用旧版缓存。') 38 175 640 66 10 '#516884'
 $bar = New-Object System.Windows.Forms.ProgressBar
 $bar.Location = New-Object System.Drawing.Point(40,248)
 $bar.Size = New-Object System.Drawing.Size(640,18)
 $bar.Style = 'Marquee'
 $form.Controls.Add($bar)
-$elapsed = Label (LocalText 'Elapsed: 0 s' '已用时 0 秒') 38 278 640 25 9 '#688078'
+$elapsed = Label (LocalText 'Elapsed: 0 s' '已用时 0 秒') 38 278 640 25 9 '#617087'
 function Button($text,$x,$width) {
     $button = New-Object System.Windows.Forms.Button
     $button.Text = $text
@@ -76,22 +76,23 @@ function Button($text,$x,$width) {
     $button.Size = New-Object System.Drawing.Size($width,42)
     $button.FlatStyle = 'Flat'
     $button.FlatAppearance.BorderSize = 0
-    $button.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#DDE9E1')
-    $button.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#254C40')
+    $button.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#E6F1FA')
+    $button.ForeColor = [System.Drawing.ColorTranslator]::FromHtml('#14243B')
     $form.Controls.Add($button)
     return $button
 }
 $open = Button (LocalText 'Open workspace' '打开抠图网页') 40 190
 $open.Enabled = $false
-$open.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#356A58')
+$open.BackColor = [System.Drawing.ColorTranslator]::FromHtml('#2675B9')
 $open.ForeColor = [System.Drawing.Color]::White
 $retry = Button (LocalText 'Retry' '重试准备') 242 125
 $retry.Enabled = $false
 $logs = Button (LocalText 'View logs' '查看日志') 379 125
 $hide = Button (LocalText 'Minimize' '收起到托盘') 516 164
-$footer = Label (LocalText 'Closing this window keeps LocalCutout running. Right-click the tray icon to quit.' '点右上角 × 也会收起。需要停止时，请右键右下角LocalCutout图标 → 退出。') 38 384 640 40 9 '#688078'
+$footer = Label (LocalText 'Closing this window keeps LocalCutout running. Right-click the tray icon to quit.' '点右上角 × 也会收起。需要停止时，请右键右下角LocalCutout图标 → 退出。') 38 384 640 40 9 '#617087'
 $tray = New-Object System.Windows.Forms.NotifyIcon
-$tray.Icon = $icon
+$trayIcon = New-Object System.Drawing.Icon((Join-Path $root 'tray.ico'))
+$tray.Icon = $trayIcon
 $tray.Text = (LocalText 'LocalCutout · Starting' 'LocalCutout · 正在准备')
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $menuOpen = $menu.Items.Add((LocalText 'Open workspace' '打开抠图网页'))
@@ -134,8 +135,8 @@ $langMenu.Add_Click({
     $script:zh = -not $script:zh
     try { [IO.File]::WriteAllText($script:pref,(LocalText 'en' 'zh')) } catch {}
     $langMenu.Text=(LocalText 'Language: English / 中文' '语言：中文 / English')
-    $form.Text=(LocalText 'LocalCutout · CPU Beta' 'LocalCutout · CPU 测试版')
-    $subtitle.Text=(LocalText 'Local processing · PS Beta 1.8 · CPU' '后台常驻 · 本机处理 · v2.0 PS Beta 1.8')
+    $form.Text=(LocalText 'LocalCutout · CPU' 'LocalCutout · CPU')
+    $subtitle.Text=(LocalText 'Local processing · 1.8.3 · CPU' '后台常驻 · 本机处理 · 1.8.3 · CPU')
     $open.Text=(LocalText 'Open workspace' '打开抠图网页')
     $retry.Text=(LocalText 'Retry' '重试准备')
     $logs.Text=(LocalText 'View logs' '查看日志')
@@ -200,7 +201,7 @@ function RequestQuit {
     if ($open.Enabled) {
         try {
             $health = Invoke-RestMethod -Uri ($url + '/api/health') -TimeoutSec 2
-            if ($health.version -ne '2.0.8-ps-beta18') { throw (LocalText 'Service status unavailable' '无法确认服务状态') }
+            if ($health.version -ne '1.8.3') { throw (LocalText 'Service status unavailable' '无法确认服务状态') }
             if (($health.active_batches -gt 0) -or ($health.active_downloads -gt 0)) {
                 $message = (LocalText 'Processing or downloads are active. Quit and interrupt them?' '当前仍有抠图任务或结果下载，退出会中断。确定退出吗？')
             } elseif ($script:lastPhase -ne 'ready') {
@@ -216,19 +217,19 @@ function RequestQuit {
         $form.Close()
     }
 }
-$open.Add_Click({ Start-Process $url })
+$open.Add_Click({ Start-Process ($url + "/?v=18r2") })
 $logs.Add_Click({ Start-Process -FilePath explorer.exe -ArgumentList ('"' + $data + '"') })
 $retry.Add_Click({ if ($script:process -and -not $script:process.HasExited) { Set-Content -Path (Join-Path $data 'retry-model') -Value 'retry' -Encoding ASCII; $retry.Enabled = $false } else { StartWorker } })
 $hide.Add_Click({ HidePanel })
-$menuOpen.Add_Click({ Start-Process $url })
+$menuOpen.Add_Click({ Start-Process ($url + "/?v=18r2") })
 $menuPanel.Add_Click({ ShowPanel })
 $menuLogs.Add_Click({ Start-Process -FilePath explorer.exe -ArgumentList ('"' + $data + '"') })
 $menuQuit.Add_Click({ RequestQuit })
-$tray.Add_DoubleClick({ if ($open.Enabled) { Start-Process $url } else { ShowPanel } })
+$tray.Add_DoubleClick({ if ($open.Enabled) { Start-Process ($url + "/?v=18r2") } else { ShowPanel } })
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 500
 $timer.Add_Tick({
-    if ($showEvent.WaitOne(0)) { if ($open.Enabled) { Start-Process $url } else { ShowPanel } }
+    if ($showEvent.WaitOne(0)) { if ($open.Enabled) { Start-Process ($url + "/?v=18r2") } else { ShowPanel } }
     $seconds = [int]((Get-Date) - $script:startedAt).TotalSeconds
     if ($script:lastPhase -eq 'ready') { $elapsed.Text = (LocalText 'Running in the background. Closing the browser will not stop the service.' '后台运行中 · 关闭网页或收起面板不会停止服务') }
     else { $elapsed.Text = (LocalText "Elapsed: $seconds s" "已用时 $seconds 秒") }
@@ -290,6 +291,7 @@ finally {
     $timer.Dispose()
     $tray.Visible = $false
     $tray.Dispose()
+    $trayIcon.Dispose()
     $icon.Dispose()
     $showEvent.Dispose()
     $mutex.ReleaseMutex()

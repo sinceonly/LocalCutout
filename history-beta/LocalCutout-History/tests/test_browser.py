@@ -44,6 +44,8 @@ def test_browser_batch_download_refresh_and_new_selection(tmp_path):
     with local_server(tmp_path/'jobs') as url,playwright.sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
         page=browser.new_page(viewport={'width':1280,'height':960},accept_downloads=True)
+        # Exercise the browser download fallback, not the native Save As dialog.
+        page.add_init_script("window.showSaveFilePicker = undefined")
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(url)

@@ -82,3 +82,27 @@ def test_timeout_retries_keep_partial_and_reports_attempt(tmp_path,monkeypatch):
     result=b.prepare_model(target,'https://example.test/model','0'*32,events.append,lambda:False,wait=lambda n:None)
     assert result==target and len(calls)==2
     assert any(e['phase']=='retrying' and '2/5' in e['message'] for e in events)
+
+
+def test_retry_during_blocked_connection_closes_late_response(tmp_path):
+    import threading
+    import portable_bootstrap as boot
+    entered, release, closed = (threading.Event() for _ in range(3))
+    class Late:
+        def close(self):closed.set()
+    def blocked(req,timeout):
+        entered.set()
+        release.wait(3)
+        return Late()
+    def retry():
+        if entered.is_set():raise boot.RetryRequested()
+        return False
+    part=tmp_path/'model.onnx.part'
+    part.write_bytes(b'checkpoint')
+    try:
+        with pytest.raises(boot.RetryRequested):
+            boot.fetch_model(tmp_path/'model.onnx','https://example.test/model','0'*32,lambda e:None,retry,blocked)
+    finally:
+        release.set()
+    assert closed.wait(2)
+    assert part.read_bytes()==b'checkpoint'

@@ -16,7 +16,7 @@ function link(el, href, enable, filename=null) { if(filename)el.dataset.filename
 function busy(value) { active=value;$('cancel').hidden=!value;$('cancel').disabled=false;$('cancel').textContent='取消当前批次';$('start').disabled=value || selected.length===0 || (!preparationReady && $('model').value==='birefnet-general-lite');$('files').disabled=value;$('model').disabled=value;$('edge').disabled=value;$('compute').disabled=value;$('clear').disabled=value || (!jobId && selected.length===0);$('drop').classList.toggle('busy',value);$('drop').setAttribute('aria-disabled',String(value)); }
 function revoke() { urls.forEach(url=>URL.revokeObjectURL(url));urls=[]; }
 function draw(items) { $('results').replaceChildren();cards=[];$('empty').hidden=items.length>0;for(const item of items) { const card=$('card-template').content.firstElementChild.cloneNode(true);card.querySelector('strong').textContent=item.name;card.querySelector('strong').title=item.name;const img=card.querySelector('.original img');img.src=item.url;img.onerror=()=>{img.hidden=true;};card.querySelector('.output').className='preview output '+$('backdrop').value;cards.push(card);$('results').append(card); } }
-function choose(files) { if(active) return;const input=Array.from(files);if(!input.length)return; if(input.length>50){message('每批最多 50 张，请减少图片后重试。');return;}for(const file of input){if(!/\.(jpe?g|png|webp)$/i.test(file.name)){message('请选择 JPG、PNG 或 WebP 图片。');return;}if(!file.size || file.size>20*1024*1024){message('每张图片必须非空且不超过 20 MB。');return;}}clearSelection();selected.push(...input);draw(selected.map(f=>{const url=URL.createObjectURL(f);urls.push(url);return {name:f.name,url};}));$('summary').textContent=`已选择 ${selected.length} 张图片`;$('hint').textContent='点击开始后将逐张处理；首次使用模型需要下载。';busy(false);message(''); }
+function choose(files) { if(active) return;const input=Array.from(files);if(input.length && selected.length && !jobId)input.unshift(...selected);if(!input.length)return; if(input.length>50){message('每批最多 50 张，请减少图片后重试。');return;}for(const file of input){if(!/\.(jpe?g|png|webp)$/i.test(file.name)){message('请选择 JPG、PNG 或 WebP 图片。');return;}if(!file.size || file.size>20*1024*1024){message('每张图片必须非空且不超过 20 MB。');return;}}clearSelection();selected.push(...input);draw(selected.map(f=>{const url=URL.createObjectURL(f);urls.push(url);return {name:f.name,url};}));$('summary').textContent=`已选择 ${selected.length} 张图片`;$('hint').textContent='点击开始后将逐张处理；缺少模型时会联网下载。';busy(false);message(''); }
 function clearSelection(removeStored=true){if(pollTimer)clearTimeout(pollTimer);revoke();selected.length=0;jobId=null;cards=[];$('files').value='';$('results').replaceChildren();$('empty').hidden=false;$('summary').textContent='还没有选择图片';$('hint').textContent='在你的电脑上完成抠图，无积分、无按张收费。';$('progress-wrap').hidden=true;link($('download-all'),'',false);if(removeStored)localStorage.removeItem('cutout-job');busy(false);}
 async function json(url,options){const r=await fetch(url,options);let value;try{value=await r.json();}catch{throw new Error('服务响应异常，请查看托盘面板或导出错误日志。');}if(!r.ok)throw new Error(typeof messageText(value.detail)==='string'?messageText(value.detail):'请求失败，请检查上传内容。');return value;}
 function duration(seconds) { const n=Math.max(0,Math.round(seconds));return n<60?`${n} 秒`:`${Math.floor(n/60)} 分 ${n%60} 秒`; }
@@ -32,7 +32,7 @@ function showTiming(state){
 function update(state){showTiming(state);$('progress-wrap').hidden=false;const percent=Math.round((state.cancelled?state.items.filter(i=>i.state==='done'||i.state==='failed').length:state.completed)/state.total*100);$('progress').value=percent;$('progress-number').textContent=state.cancelled?'已停止':percent+'%';const done=state.items.filter(i=>i.state==='done').length,failed=state.items.filter(i=>i.state==='failed').length;$('progress-text').textContent=state.state==='done'?`${state.cancelled?'已取消':'处理结束'} · 成功 ${done} 张${failed?` / 失败 ${failed} 张`:''}`:`已处理 ${state.completed} / ${state.total} 张`;$('summary').textContent=state.state==='done'?`${done} 张透明素材已就绪`:`正在处理 ${state.total} 张图片`;
 state.items.forEach((item,i)=>{const card=cards[i];if(!card)return;const badge=card.querySelector('.badge');badge.className='badge '+item.state;badge.textContent=labels[item.state];const placeholder=card.querySelector('.placeholder');placeholder.textContent=labels[item.state];const img=card.querySelector('.output img');if(item.state==='done'){const url=`/api/jobs/${jobId}/result/${i}`;if(!img.getAttribute('src'))img.src=url;img.hidden=false;placeholder.hidden=true;link(card.querySelector('.single'),url+'?download=1',true,item.output_name.replace(/\.png$/i,'')+'_抠图.png');}card.querySelector('.metrics').textContent=(item.backend?'计算：'+item.backend+' · ':'')+(item.model_load_seconds!=null?'本次加载 '+duration(item.model_load_seconds)+' · ':'')+(item.stage_seconds?Object.entries(item.stage_seconds).map(([k,v])=>({load:'初始化/加载',inference:'主体识别',edges:'边缘处理',export:'PNG 导出'}[k])+': '+v.toFixed(1)+' 秒').join(' · '):(item.inference_seconds!=null?'计算与修边 '+duration(item.inference_seconds):''));const error=card.querySelector('.error');error.hidden=!messageText(item.error);error.textContent=messageText(item.error)||'';});const finished=state.state==='done';link($('download-all'),`/api/jobs/${jobId}/zip`,finished&&done>0,`cutouts_${jobId.slice(0,8)}_抠图.zip`);busy(!finished);if(state.cancel_requested&& !finished){$('cancel').disabled=true;$('cancel').textContent='正在取消…';}
 if(messageText(state.history_error))message(messageText(state.history_error));
-if(finished){$('start').disabled=selected.length===0 || (!preparationReady && $('model').value==='birefnet-general-lite');$('hint').textContent=state.cancelled?'已完成结果已保留在历史中，未完成图片可重新上传。':'本批结果已保存在本机历史，可清空工作区后继续处理。';$('clear').disabled=false;if(messageText(state.history_error))$('hint').textContent='历史保存失败，请先下载已完成结果。';}}
+if(finished){$('device-text').textContent='CPU';$('start').disabled=selected.length===0 || (!preparationReady && $('model').value==='birefnet-general-lite');$('hint').textContent=state.cancelled?'已完成结果已保留在历史中，未完成图片可重新上传。':'本批结果已保存在本机历史，可清空工作区后继续处理。';$('clear').disabled=false;if(messageText(state.history_error))$('hint').textContent='历史保存失败，请先下载已完成结果。';}}
 async function poll(){const requestedId=jobId;try{const state=await json(`/api/jobs/${requestedId}`);if(jobId!==requestedId)return;update(state);if(state.state!=='done')pollTimer=setTimeout(poll,1200);else refreshHistory();}catch(e){if(jobId!==requestedId)return;message(e.message+' 正在尝试重新连接…');$('activity-text').textContent='与本地服务连接中断，显示的耗时可能已过期，请查看托盘面板或导出错误日志。';pollTimer=setTimeout(poll,4000);}}
 $('files').addEventListener('change',e=>choose(e.target.files));$('drop').addEventListener('click',()=>{if(!active)$('files').click();});$('drop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!active)$('files').click();}});for(const event of ['dragenter','dragover'])$('drop').addEventListener(event,e=>{e.preventDefault();if(!active)$('drop').classList.add('drag');});for(const event of ['dragleave','drop'])$('drop').addEventListener(event,e=>{e.preventDefault();$('drop').classList.remove('drag');if(event==='drop')choose(e.dataTransfer.files);});
 $('model').addEventListener('change',()=>{$('model-help').textContent=help[$('model').value];busy(active);});$('backdrop').addEventListener('change',()=>{document.querySelectorAll('.output').forEach(e=>e.className='preview output '+$('backdrop').value);});
@@ -59,6 +59,7 @@ async function openHistory(id){
   draw(state.items.map(i=>({name:i.name,url:`/api/jobs/${id}/original/${i.index}`})));
   $('model').value=state.model;$('edge').value=state.edge||'natural';$('compute').value='cpu';
   update(state);if(state.state!=='done')poll();
+  window.showWorkspace();
   $('progress-wrap').scrollIntoView({behavior:'smooth',block:'center'});
  }catch(e){message(e.message);}
 }
@@ -91,20 +92,7 @@ $('history-prev').onclick=()=>{historyOffset=Math.max(0,historyOffset-20);refres
 $('history-next').onclick=()=>{historyOffset+=20;refreshHistory();};
 refreshHistory();
 
-async function refreshPreparation(){
- try{
-  const state=await json('/api/preparation');preparationReady=state.phase==='ready';
-  $('preparation-banner').hidden=preparationReady;
-  $('preparation-text').textContent=messageText(state.message)||'正在后台准备默认模型；可以先选择图片和查看历史。';
-  const bar=$('preparation-progress');
-  if(state.percent==null)bar.removeAttribute('value');else bar.value=state.percent;
-  $('preparation-retry').hidden=state.phase!=='error';
-  $('start').disabled=active||selected.length===0||(!preparationReady&&$('model').value==='birefnet-general-lite');
- }catch(e){$('preparation-banner').hidden=false;$('preparation-text').textContent='正在连接本地服务…';}
- setTimeout(refreshPreparation,2000);
-}
-$('preparation-retry').onclick=async()=>{try{$('preparation-retry').disabled=true;await json('/api/preparation/retry',{method:'POST'});$('preparation-text').textContent='已请求重试，正在等待后台响应…';}catch(e){message(e.message);}finally{$('preparation-retry').disabled=false;}};
-refreshPreparation();
+
 
 let saveStatusTimer=null;
 function saveNotice(text){
@@ -131,5 +119,5 @@ $('locale').onclick=()=>{
  if(submitting||document.querySelector('[data-saving="true"]'))return message(zh?'请等待文件传输完成。':'Wait for the file transfer to finish.');
  if(selected.length&&!jobId&&!confirm(zh?'切换语言后需重新选择图片。继续吗？':'Switch language? You will need to select your files again.'))return;
  try{localStorage.setItem('lc-language',zh?'en':'zh')}catch(e){}
- location.assign(zh?'/':'/static/index-zh.html');
+ location.assign(zh?'/?v=18r2':'/static/index-zh.html?v=18r2');
 };
