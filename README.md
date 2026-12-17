@@ -16,9 +16,9 @@
 | [Update · Windows x64](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-1.8.3-Windows-x64-Update.zip) | 已装兼容的 1.8 系列，先退出托盘程序 / Quit the existing 1.8 tray app first |
 | [Photoshop 1.8.5 · CCX](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-PS-1.8.5.ccx) | 只更新插件，需桌面端 / Panel only, requires the desktop engine |
 
-### [▶ 观看宣传片 / Watch the demo · 0:26](https://raw.githubusercontent.com/sinceonly/LocalCutout/main/media/LocalCutout.mp4)
+### [▶ 在 YouTube 观看宣传片 / Watch on YouTube](https://www.youtube.com/watch?v=NKPQ2SWRTDk)
 
-[![LocalCutout · 批量去背景与 Photoshop 可编辑蒙版 / Batch background removal and editable Photoshop masks](media/LocalCutout.jpg)](https://raw.githubusercontent.com/sinceonly/LocalCutout/main/media/LocalCutout.mp4)
+[![LocalCutout · 批量去背景与 Photoshop 可编辑蒙版 / Batch background removal and editable Photoshop masks](media/LocalCutout.jpg)](https://www.youtube.com/watch?v=NKPQ2SWRTDk)
 
 ## 中文说明
 
