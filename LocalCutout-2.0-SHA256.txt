@@ -1,0 +1,4 @@
+a2f734accba763ca36f55c29339b882e2b568a01eed8796f439c5fd82689394b  LocalCutout-2.0-Source.zip
+6dd8304a294e766b81d5e01f8fddbe174eca50e26bd99fff9ca88a0831175f20  LocalCutout-2.0-Windows-x64-Setup.zip
+e4a8f54a3c327187ae7838c350f92b39e33ed622e4c230d290deb2c49f8f229d  LocalCutout-2.0-Windows-x64-Update.zip
+3bf5b4a72728b1e4e2f904ddd2f4e116aa6f8f810f3c8d502c0771e86a73d7a8  LocalCutout-PS-2.0.ccx

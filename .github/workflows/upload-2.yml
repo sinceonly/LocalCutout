@@ -1,0 +1,29 @@
+name: Publish verified LocalCutout 2.0 assets
+on:
+  push:
+    branches: ['publish/localcutout-2.0']
+permissions:
+  contents: write
+concurrency: release-localcutout-2
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify all four release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 assemble.py
+          sha256sum --check LocalCutout-2.0-SHA256.txt
+      - name: Publish v2.0 only after all uploads finish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v2.0 --target 6aee618a0c7be7bad0e0eaa48abdf7f6c2a08f08 --title 'LocalCutout 2.0 · 本地批量抠图与 Photoshop 可编辑蒙版' --notes-file RELEASE.md --draft LocalCutout-2.0-{Source,Windows-x64-Setup,Windows-x64-Update}.zip LocalCutout-PS-2.0.ccx LocalCutout-2.0-SHA256.txt
+          gh release edit v2.0 --draft=false --latest --target 6aee618a0c7be7bad0e0eaa48abdf7f6c2a08f08
