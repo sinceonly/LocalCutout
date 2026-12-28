@@ -8,6 +8,9 @@ from . import ps_memory
 
 def photoshop_peer(request):
     """Match the connected client socket to a signed Photoshop process on Windows."""
+    if sys.platform=='darwin':
+        from .mac_peer import trusted
+        return trusted(request)
     if os.name!='nt' or not request.client or request.client.host!='127.0.0.1':
         return False
     import socket, struct, subprocess

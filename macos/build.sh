@@ -8,6 +8,7 @@ R="$APP/Contents/Resources"
 mkdir -p "$R/service" "$APP/Contents/MacOS"
 python3 package_panel.py
 cp -R "$BASE/app" "$BASE/run.py" "$BASE/portable_bootstrap.py" "$BASE/THIRD_PARTY_NOTICES.md" LocalCutout-PS-2.0.ccx "$R/service/"
+cp macos/mac_peer.py "$R/service/app/mac_peer.py"
 python3 macos/labels.py "$R/service"
 cp macos/Info.plist "$APP/Contents/"
 cp plugin/brand.png "$R/"
@@ -26,8 +27,9 @@ python_root="$(dirname "$(dirname "$(uv python find --managed-python 3.12)")")"
 cp -R "$python_root" "$R/python"
 py="$R/python/bin/python3.12"
 export PYTHONDONTWRITEBYTECODE=1
-uv pip install --python "$py" --target "$R/python/lib/python3.12/site-packages" --only-binary :all: -r macos/requirements.txt
+UV_PYTHON_DOWNLOADS=never uv pip install --python "$py" --target "$R/python/lib/python3.12/site-packages" --only-binary :all: -r macos/requirements.txt
 "$py" -c 'import platform,sys;print(sys.prefix);assert platform.machine()=="arm64" and sys.prefix.endswith("/Resources/python")'
+"$py" macos/test_peer.py
 "$py" macos/seal.py "$APP"
 codesign --force --sign - --timestamp=none "$APP"
 codesign --verify --deep --strict "$APP"

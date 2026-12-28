@@ -27,6 +27,9 @@ def package():
 
 
 def windows_probe():
+    if sys.platform=='darwin':
+        from .mac_peer import probe
+        return probe()
     if os.name != 'nt':
         return None
     shell = Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'

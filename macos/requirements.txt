@@ -5,5 +5,5 @@ python-multipart==0.0.32
 Pillow==12.3.0
 rembg==2.0.85
 onnxruntime==1.24.4
-psutil>=6,<8
+psutil>=6.1,<8
 certifi
