@@ -1,3 +1,4 @@
+import sys
 """Admission budget for Photoshop jobs only, in bytes of available physical RAM."""
 import ctypes
 import os
@@ -14,6 +15,12 @@ class MemoryLimit(RuntimeError):
 
 
 def available():
+    if sys.platform=='darwin':
+        import psutil
+        try:
+            return psutil.virtual_memory().available
+        except (OSError,psutil.Error):
+            return None
     if os.name != 'nt':
         return AI  # Preserve existing non-Windows behavior.
     buf = (ctypes.c_ulonglong * 8)()

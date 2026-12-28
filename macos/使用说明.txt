@@ -1,0 +1,5 @@
+LocalCutout 2.0 · Apple Silicon · macOS 15+
+内部测试版，采用本地临时签名，未经 Apple Developer ID 签名和公证。请仅在确认来源后测试，不要关闭系统安全防护。
+将 LocalCutout 拖入 Applications 后打开。顶部菜单栏可打开工作台、安装 Photoshop 插件、查看日志及退出。
+首次联网下载约 224 MB 模型。模型与历史记录保存在 ~/Library/Application Support/LocalCutout/data，覆盖更新时请先退出。
+Photoshop 25+ 与 Creative Cloud 用户可从菜单栏安装插件。若未自动连接，使用菜单栏备用配对码。请先在图层副本上测试。

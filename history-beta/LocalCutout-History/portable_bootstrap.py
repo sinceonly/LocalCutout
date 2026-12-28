@@ -285,7 +285,13 @@ def _prepare_locked(state,old_models,emit,cancelled):
 def main():
     root=Path(__file__).resolve().parent
     old_models=legacy_models()
-    state=configure_storage(root)
+    if sys.platform=='darwin':
+        import certifi
+        os.umask(0o077)
+        os.environ['SSL_CERT_FILE']=certifi.where()
+        state=configure_storage(Path.home()/'Library/Application Support/LocalCutout')
+    else:
+        state=configure_storage(root)
     status_file=state/'status.json';stop_file=state/'stop';retry_file=state/'retry-model'
     stop_file.unlink(missing_ok=True);retry_file.unlink(missing_ok=True)
     os.environ['CUTOUT_NO_BROWSER']='1'

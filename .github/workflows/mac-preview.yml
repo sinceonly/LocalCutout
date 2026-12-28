@@ -1,0 +1,38 @@
+name: LocalCutout 2.0 • Apple Silicon
+on:
+  push:
+    branches: [macos/apple-silicon]
+permissions:
+  contents: read
+concurrency:
+  group: mac-preview
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - name: Build and verify ARM64 app and disk image
+        run: bash macos/build.sh
+      - name: Test packaged app on Apple Silicon
+        run: |
+          set -eo pipefail
+          APP="$PWD/build-mac/disk/LocalCutout.app"
+          PY="$APP/Contents/Resources/python/bin/python3.12"
+          export PYTHONDONTWRITEBYTECODE=1
+          "$PY" macos/smoke.py "$APP"
+          codesign --verify --deep --strict "$APP"
+          node test-panel.cjs
+          node test-panel-connect.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalCutout-2.0-macOS-arm64
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            build-mac/*.dmg
+            build-mac/SHA256.txt

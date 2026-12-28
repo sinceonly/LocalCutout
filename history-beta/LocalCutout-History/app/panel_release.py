@@ -1,3 +1,4 @@
+import sys,subprocess
 """Read stable Photoshop assets from the project's GitHub Releases on demand."""
 import hashlib
 import io
@@ -104,7 +105,7 @@ class Releases:
 
 def open_ccx(data, version, directory):
     # Pass only verified bytes to the Windows CCX handler; never accept a user path.
-    if os.name != 'nt':
+    if os.name != 'nt' and sys.platform!='darwin':
         raise OSError('Windows only')
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / ('LocalCutout-PS-'+version+'.ccx')
@@ -114,4 +115,8 @@ def open_ccx(data, version, directory):
         os.replace(tmp.name, target)
     finally:
         Path(tmp.name).unlink(missing_ok=True)
-    os.startfile(str(target), 'open')
+    if sys.platform=='darwin':
+        if subprocess.call(['/usr/bin/open',str(target)])!=0:
+            raise OSError('Creative Cloud unavailable')
+    else:
+        os.startfile(str(target), 'open')

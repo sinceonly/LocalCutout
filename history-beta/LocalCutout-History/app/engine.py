@@ -216,6 +216,10 @@ def stop_engine(*, permanent=False) -> None:
 
 def idle_seconds(target):
     # Release sooner between jobs under Windows memory pressure.
+    if sys.platform == 'darwin':
+        from .ps_memory import available
+        if (available() or 0) < 2*1024**3:
+            return 10
     if os.name == 'nt':
         import ctypes
         memory = (ctypes.c_ulonglong * 8)()

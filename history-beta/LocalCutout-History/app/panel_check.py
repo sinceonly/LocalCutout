@@ -1,3 +1,4 @@
+import sys
 """On-demand Windows preflight. No executable or path is supplied by the browser."""
 import hashlib
 import json
@@ -80,7 +81,8 @@ def mount(app, last_contact, panel_version):
             if probe and probe['versions'] and not any(release.number(v)>=required for v in probe['versions']):
                 raise HTTPException(409,'photoshop')
             try:
-                release.open_ccx(data,version,ROOT/'data'/'panel-installs')
+                folder=Path(os.environ['CUTOUT_DATA_DIR']) if sys.platform=='darwin' and os.environ.get('CUTOUT_DATA_DIR') else ROOT/'data'
+                release.open_ccx(data,version,folder/'panel-installs')
             except OSError:
                 raise HTTPException(409,'handler')
             return {'state':'opened'}
