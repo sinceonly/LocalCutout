@@ -1,5 +1,6 @@
 """Portable preflight, verified/resumable model download and local-service lifecycle."""
 import hashlib
+import shutil
 import threading
 from concurrent.futures import Future
 import http.client
@@ -12,7 +13,7 @@ import urllib.request
 import urllib.error
 from pathlib import Path
 
-VERSION='1.8.3'
+VERSION='2.0'
 URL='http://127.0.0.1:8769'
 MODEL_URL='https://github.com/danielgatis/rembg/releases/download/v0.0.0/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx'
 MODEL_MD5='4fab47adc4ff364be1713e97b7e66334'
@@ -96,7 +97,7 @@ def fetch_model(target,url,digest,emit,cancelled,opener=None):
         emit({'phase':'cached','message':'Existing download verified','percent':100})
         return target
     offset=part.stat().st_size if part.exists() else 0
-    request=urllib.request.Request(url,headers={'User-Agent':'LocalCutout-Portable-Beta'})
+    request=urllib.request.Request(url,headers={'User-Agent':'LocalCutout-2.0'})
     if offset:request.add_header('Range',f'bytes={offset}-')
     emit({'phase':'downloading','message':'Connecting to the model server','percent':None,'downloaded':offset})
     try:
@@ -121,6 +122,8 @@ def fetch_model(target,url,digest,emit,cancelled,opener=None):
             total=int(length) if length and length.isdigit() else None
         else:
             raise ValueError('Unexpected response from the model server')
+        if total and shutil.disk_usage(target.parent).free < total - offset + 8*1024**2:
+            raise ValueError('Not enough disk space for the model. Free space and retry.')
         downloaded=offset;started=time.monotonic()
         if cancelled():raise Cancelled()
         last_emit=0
@@ -253,6 +256,24 @@ def remember_model(target,stamp,digest):
 
 
 def prepare_default(state,old_models,emit,cancelled):
+    # Both the interactive installer and the desktop may request this model.
+    with (state/'model-download.lock').open('a+b') as guard:
+        if os.name=='nt':
+            import msvcrt
+            guard.seek(0)
+            while True:
+                if cancelled():
+                    raise Cancelled()
+                try:
+                    msvcrt.locking(guard.fileno(),msvcrt.LK_NBLCK,1)
+                    break
+                except PermissionError:
+                    emit(dict(phase='checking',message='Waiting for model preparation',percent=None))
+                    time.sleep(.5)
+        _prepare_locked(state,old_models,emit,cancelled)
+
+
+def _prepare_locked(state,old_models,emit,cancelled):
     target=Path(state)/'models-cache'/'models'/'birefnet-general-lite'/'birefnet-general-lite.onnx'
     stamp=Path(state)/'model-lite-ready.json'
     if model_unchanged(target,stamp,MODEL_MD5):return

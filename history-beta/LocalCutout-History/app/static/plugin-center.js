@@ -5,7 +5,7 @@
    $('support').showModal();
  };
  const install=$('install'),refresh=$('refresh'),note=$('launch-note');
- const bundled='1.8.5',original=$('headline').textContent;
+ const bundled='2.0',original=$('headline').textContent;
  let target=bundled,connected=null;
  const newer=(a,b)=>a && a.localeCompare(b,'en',{numeric:true})>0;
  async function api(path){

@@ -10,9 +10,9 @@ This package contains this project's application source, not a copy of model wei
 No RMBG-2.0, paid cloud API, account or credit key is required by this application. This notice is an inventory, not a blanket commercial license grant.
 
 
-## Portable Beta runtime
+## Windows runtime
 
 Includes CPython 3.12.10 official Windows AMD64 embeddable distribution, from https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip. Python license is in runtime/LICENSE.txt. Windows wheels, their versions, source hashes and bundled Microsoft runtime hashes are recorded in RUNTIME_MANIFEST.json. Package licenses remain in their .dist-info and package directories. App-local Microsoft Visual C++ DLLs are extracted unchanged from the official https://aka.ms/vs/17/release/vc_redist.x64.exe distribution; license included as LICENSE-VC-RUNTIME.rtf. Numba uses its built-in workqueue backend, so Intel TBB is not required.
 
 
-GPU Beta 2 replaces the CPU ONNX Runtime distribution with Microsoft onnxruntime-directml 1.24.4. Its license and bundled DirectML notices are included in runtime/Lib/site-packages/onnxruntime_directml-1.24.4.dist-info and onnxruntime directories. No NVIDIA CUDA/cuDNN runtime is redistributed.
+The Windows package includes Microsoft onnxruntime-directml 1.24.4. Its license and bundled DirectML notices are included in runtime/Lib/site-packages/onnxruntime_directml-1.24.4.dist-info and onnxruntime directories. No NVIDIA CUDA/cuDNN runtime is redistributed.

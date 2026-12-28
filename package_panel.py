@@ -7,7 +7,7 @@ import io
 root = Path(__file__).resolve().parent
 (root / 'deliverables').mkdir(exist_ok=True)
 app = root / 'history-beta/LocalCutout-History/app'
-out = root / 'LocalCutout-PS-1.8.5.ccx'
+out = root / 'LocalCutout-PS-2.0.ccx'
 files = {name: (root/'plugin'/name).read_bytes() for name in
          ('manifest.json','index.html','main.js','support-qr.png','brand.png')}
 if not out.exists():

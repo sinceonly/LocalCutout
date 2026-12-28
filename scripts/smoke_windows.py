@@ -12,7 +12,7 @@ import portable_bootstrap as boot
 root = Path(sys.executable).parent.parent
 os.chdir(root)
 state = boot.configure_storage(root)
-with zipfile.ZipFile(root / "LocalCutout-PS-1.8.ccx") as panel:
+with zipfile.ZipFile(root / "LocalCutout-PS-2.0.ccx") as panel:
     assert {"manifest.json", "main.js", "index.html"} <= set(panel.namelist())
     assert panel.testzip() is None
 
@@ -50,3 +50,4 @@ with Image.open(state / "result.png") as result:
     lo, hi = result.getchannel("A").getextrema()
     assert lo < 64 and hi > 192, (lo, hi)
 print("Installed service, panel archive and CPU inference passed")
+

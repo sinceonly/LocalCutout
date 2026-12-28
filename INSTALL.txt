@@ -1,5 +1,27 @@
-LocalCutout 1.8.3 • Windows 10/11 x64 • by plxsd
-退出托盘程序，解压并运行 EXE。新电脑请使用 Setup，Update 仅适用于已装兼容 1.8 版的电脑。首次使用需联网下载模型。
-Photoshop 25.0+：打开 LocalCutout → 插件 → 安装 Photoshop 插件，在 Creative Cloud 确认。右键托盘图标复制配对码，在 PS 面板内连接。以后在插件页检查更新。
-Quit the tray app, extract and run the EXE. Use Setup on a new PC. Update requires a compatible 1.8 installation. Internet is required for the first model download.
-Photoshop 25.0+: open Plugins in LocalCutout, install and confirm in Creative Cloud. Copy a pairing code from the tray and connect in Photoshop. Check for future updates under Plugins.
+# LocalCutout 2.0
+
+Windows x64 · Photoshop · 简体中文 / English
+
+LocalCutout 在本机批量移除图片背景，支持在浏览器工作台导出透明 PNG，也可以在 Photoshop 内为图层添加可编辑蒙版。
+
+[下载正式版 / Download](https://github.com/sinceonly/LocalCutout/releases/tag/v2.0) · [演示 / Video](https://www.youtube.com/watch?v=NKPQ2SWRTDk) · [构建说明 / Build](BUILD.md)
+
+## 安装与升级
+
+1. 新电脑下载 Setup。已有兼容版本可下载 Update，先备份安装目录中的 data 文件夹，关闭 Photoshop，并从系统托盘退出 LocalCutout。将 ZIP 完整解压到单独的文件夹后运行其中的 EXE。若更新程序提示缺少运行环境，请改用 Setup。
+2. 启动后保持联网，首次使用会在后台下载默认模型，约 224 MB。模型缓存可重复使用，图片在本机处理。
+3. 从系统托盘打开工作台。在「插件」页安装 Photoshop 插件，并在 Creative Cloud 中确认。已有旧插件也请先升级桌面端，再更新插件。
+4. 使用 Photoshop 25 或更高版本，选择 8 位 RGB 文档中可见、未锁定且未加蒙版的普通像素图层。默认使用智能抠图，复杂素材可开启仅用 AI 精抠。
+5. 智能模式根据图层大小和可用内存判断能否快抠。AI 处理需要至少 2 GiB 可用内存。批处理中因 AI 内存不足跳过的图层可在释放内存后重试。
+
+本次 Windows 安装程序与更新程序未签名。请核对下载来源和发布页 SHA-256。历史记录保存在本机，可在历史记录页删除。卸载前请先导出重要结果。
+
+## Install and use
+
+Use Setup for a new Windows 10 or 11 x64 installation. For a compatible installation, back up the data folder, close Photoshop, quit LocalCutout from the tray, extract Update and run the executable. Use Setup if the required runtime is missing. The Windows executables are unsigned.
+
+Keep the computer online for the initial model download (about 224 MB). Images are processed locally. Open the browser workspace from the tray to export transparent PNGs. To create editable masks, update the desktop app first, then install its Photoshop panel from Plugins through Creative Cloud. Select visible, unlocked pixel layers without masks in an 8-bit RGB document in Photoshop 25 or later.
+
+Automatic mode tries fast white-background removal when appropriate. AI processing requires at least 2 GiB available RAM. Retry skipped layers after freeing memory.
+
+Made with love by plxsd.

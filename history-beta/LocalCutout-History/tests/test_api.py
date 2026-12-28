@@ -141,3 +141,37 @@ def test_edge_mode_roundtrip_and_invalid_mode(tmp_path):
         assert finished(client,result.json()['id'])['edge']=='clean'
         bad=client.post('/api/jobs',data={'edge':'unknown'},files={'files':('a.png',photo())})
         assert bad.status_code==422
+
+
+
+def test_delete_during_preview_respects_downloads(tmp_path,monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    store=JobStore(tmp_path,cutout)
+    with TestClient(create_app(store),base_url='http://localhost') as client:
+        jid=client.post('/api/jobs',files={'files':('image.png',photo(),'image/png')}).json()['id']
+        finished(client,jid)
+        path='/api/jobs/'+jid
+        store.download_path(jid,'result',0)
+        try:
+            assert client.delete(path).status_code==409
+        finally:
+            store.release_download(jid)
+        started,finish=threading.Event(),threading.Event()
+        original=Image.Image.thumbnail
+        def busy(self,*args,**kwargs):
+            started.set()
+            assert finish.wait(3)
+            return original(self,*args,**kwargs)
+        monkeypatch.setattr(Image.Image,'thumbnail',busy)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            thumb=pool.submit(client.get,path+'/thumbnail/0')
+            assert started.wait(3)
+            delete=pool.submit(client.delete,path)
+            try:
+                time.sleep(.12)
+                assert not delete.done()
+            finally:
+                finish.set()
+            assert thumb.result().status_code==200
+            assert delete.result().status_code==200
+            assert client.get(path).status_code==404

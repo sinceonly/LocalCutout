@@ -160,3 +160,4 @@ def test_stop_engine_interrupts_worker_while_inference_lock_is_held(monkeypatch)
     finally:
         if child.poll() is None:child.terminate()
         reading.join(3);stopper.join(3)
+

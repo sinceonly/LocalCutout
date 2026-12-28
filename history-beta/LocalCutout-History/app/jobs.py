@@ -1,6 +1,7 @@
 """Serial batches, safe temporary files and downloadable results."""
 import copy
 import sys
+import traceback
 import re
 import shutil
 from collections import defaultdict
@@ -20,9 +21,17 @@ MAX_BYTES = 20 * 1024 * 1024
 MAX_FILES = 50
 
 
-def safe_name(name: str, used: set) -> str:
+def require_space(folder, size):
+    if shutil.disk_usage(folder).free < size + 8 * 1024**2:
+        raise ValueError('Not enough disk space. Free space on the installation drive and retry.')
+
+
+def safe_name(name: str, used: set, units=90) -> str:
     name = name.replace('\\', '/').split('/')[-1]
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', Path(name).stem).strip(' .')[:90] or 'Image'
+    # Windows counts UTF-16 units. Also bound encoded bytes on POSIX.
+    stem = stem.encode('utf-16-le')[:2*units].decode('utf-16-le','ignore')
+    stem = stem.encode()[:230].decode('utf8','ignore').rstrip(' .') or 'Image'
     if stem.upper().split('.')[0] in {'CON', 'PRN', 'AUX', 'NUL', *(f'COM{i}' for i in range(1,10)), *(f'LPT{i}' for i in range(1,10))}:
         stem = '_' + stem
     candidate, counter = stem + '.png', 2
@@ -31,6 +40,13 @@ def safe_name(name: str, used: set) -> str:
         counter += 1
     used.add(candidate.casefold())
     return candidate
+
+
+def discard_partial(path):
+    try:
+        path.unlink(missing_ok=True)
+    except OSError as exc:
+        print(f'Could not remove incomplete output: {exc}', file=sys.stderr, flush=True)
 
 
 class JobStore:
@@ -96,6 +112,10 @@ class JobStore:
     def submit_paths(self, files: list[tuple[str, Path]], model: str, edge='natural', compute='auto') -> str:
         return self._submit(files,model,edge,compute)
 
+    def submit_staged(self, files, model, edge, compute, dpi='source'):
+        # Only consume server-owned temporary uploads, never the user's originals.
+        return self._submit(files, model, edge, compute, staged=True, dpi=dpi)
+
     def active_downloads(self) -> int:
         with self._lock:
             return sum(self._leases.values())
@@ -104,7 +124,9 @@ class JobStore:
         with self._lock:
             return sum(j['state'] != 'done' for j in self._jobs.values())
 
-    def _submit(self, files, model: str, edge='natural', compute='auto') -> str:
+    def _submit(self, files, model: str, edge='natural', compute='auto', *, staged=False, dpi='source') -> str:
+        if dpi not in ('source','72','300'):
+            raise ValueError('Invalid export resolution')
         if self._closing.is_set():
             raise ValueError('Shutting down. Restart LocalCutout.')
         if compute not in COMPUTE_MODES:
@@ -115,10 +137,15 @@ class JobStore:
             raise ValueError('Choose a supported model.')
         if not 1 <= len(files) <= MAX_FILES:
             raise ValueError('Select 1–50 images.')
+        total_bytes = 0
         for name, data in files:
             if Path(name).suffix.lower() not in {'.jpg','.jpeg','.png','.webp'}:
                 raise ValueError('Only JPG, PNG and WebP are supported.')
+            if staged and (data.parent.parent != self.root or not data.parent.name.startswith('upload-')
+                           or not data.name.isdecimal() or data.is_symlink() or data.parent.is_symlink()):
+                raise ValueError('Invalid temporary upload.')
             size = data.stat().st_size if isinstance(data,Path) else len(data)
+            total_bytes += size
             if size == 0 or size > MAX_BYTES:
                 raise ValueError('Choose nonempty images up to 20 MB each.')
         with self._lock:
@@ -127,17 +154,23 @@ class JobStore:
                 raise ValueError('Three batches are waiting. Let one finish first.')
             jid = uuid.uuid4().hex
             directory = self.root / jid
+            units = min(90, 232 - len(str(directory.absolute()).encode('utf-16-le'))//2)
+            if units < 8:
+                raise ValueError('Installation path too long. Choose a shorter folder.')
+            require_space(self.root, 0 if staged else total_bytes)
             directory.mkdir()
             items, used = [], set()
             try:
                 for i, (name, data) in enumerate(files):
                     destination = directory / f'input-{i}'
-                    if isinstance(data,Path):
+                    if staged:
+                        data.replace(destination)
+                    elif isinstance(data,Path):
                         shutil.copyfile(data,destination)
                     else:
                         destination.write_bytes(data)
-                    items.append({'index':i, 'name':name.replace('\\','/').split('/')[-1], 'output_name':safe_name(name,used), 'state':'queued', 'error':None})
-                self._jobs[jid] = {'id':jid, 'state':'queued','total':len(items),'completed':0,'items':items,'created':time.time(),'model':model,'edge':edge,'compute':compute,'phase':'queued'}
+                    items.append({'index':i, 'name':name.replace('\\','/').split('/')[-1], 'output_name':safe_name(name,used,units), 'state':'queued', 'error':None})
+                self._jobs[jid] = {'id':jid, 'state':'queued','total':len(items),'completed':0,'items':items,'created':time.time(),'model':model,'edge':edge,'compute':compute,'dpi':dpi,'phase':'queued'}
                 self._cancel_events[jid]=threading.Event()
                 self._save(self._jobs[jid])
                 self._executor.submit(self._run, jid)
@@ -149,6 +182,25 @@ class JobStore:
             return jid
 
     def _run(self, jid):
+        # Executor exceptions otherwise stay in an unobserved Future.
+        try:
+            self._process_batch(jid)
+        except Exception:
+            traceback.print_exc()
+            with self._lock:
+                job = self._jobs.get(jid)
+                if not job or job['state'] == 'done':
+                    return
+                cancelled = bool(job.get('cancel_requested') or self._closing.is_set())
+                for item in job['items']:
+                    if item['state'] in ('queued', 'running'):
+                        item.update(state='cancelled' if cancelled else 'failed',
+                                    error='Batch interrupted. Add this image again.')
+                job.update(state='done', completed=job['total'], finished=time.time(),
+                           phase='cancelled' if cancelled else 'done', cancelled=cancelled)
+                self._save(job)
+
+    def _process_batch(self, jid):
         with self._lock:
             if jid not in self._jobs or self._closing.is_set() or self._jobs[jid]['state']=='done':
                 return
@@ -170,7 +222,8 @@ class JobStore:
             source = self.root / jid / f"input-{item['index']}"
             target = self.root / jid / item['output_name']
             try:
-                validate_image(source)
+                if self.processor is not remove_image:
+                    validate_image(source)
                 def report(event):
                     with self._lock:
                         if job.get('cancel_requested'):return
@@ -189,7 +242,7 @@ class JobStore:
                         elif event['phase'] == 'exporting' and 'inference_started' in item:
                             item['inference_seconds'] = time.time() - item['inference_started']
                 if self.processor is remove_image:
-                    self.processor(source, target, job['model'], progress=report, edge=job['edge'],compute=job['compute'],cancel_event=self._cancel_events[jid])
+                    self.processor(source, target, job['model'], progress=report, edge=job['edge'],compute=job['compute'],cancel_event=self._cancel_events[jid],resolution=job['dpi'])
                 else:
                     item['inference_started'] = time.time()
                     self.processor(source, target, job['model'])
@@ -198,16 +251,12 @@ class JobStore:
                     if result.mode != 'RGBA' or result.format != 'PNG':
                         raise ValueError('Result is not a transparent PNG.')
                 with self._lock:
-                    if job.get('cancel_requested'):
-                        target.unlink(missing_ok=True)
-                        item.update(state='cancelled',error='Current image cancelled')
-                    else:item['state'] = 'done'
+                    if not job.get('cancel_requested'):
+                        item['state'] = 'done'
             except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
-                target.unlink(missing_ok=True)
                 with self._lock:
                     item['state'], item['error'] = 'failed', 'Check image format, disk space and network, then retry.'
             except Exception as exc:
-                target.unlink(missing_ok=True)
                 error = str(exc)
                 if isinstance(exc, ValueError):
                     message = error[:180]
@@ -219,7 +268,8 @@ class JobStore:
                 with self._lock:
                     if job.get('cancel_requested') and item['state']!='done':
                         item.update(state='cancelled',error='Current image cancelled')
-                        target.unlink(missing_ok=True)
+                    if item['state'] != 'done':
+                        discard_partial(target)
                     job['completed'] += 1
                     self._save(job)
         with self._lock:
@@ -278,17 +328,46 @@ class JobStore:
             if job['state'] != 'done' or not any(i['state']=='done' for i in job['items']):
                 raise ValueError('Wait for at least one successful result.')
             target = self.root / job_id / 'results.zip'
-            if not target.exists():
-                temporary=target.with_suffix('.zip.part')
+            outputs = []
+            for item in job['items']:
+                if item['state'] != 'done':
+                    continue
+                path = target.parent / item['output_name']
                 try:
-                    with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED) as archive:
-                        for item in job['items']:
-                            if item['state']=='done':
-                                archive.write(self.root/job_id/item['output_name'], arcname=item['output_name'])
-                    temporary.replace(target)
-                finally:
-                    temporary.unlink(missing_ok=True)
-                self._save(job)
+                    stat = path.stat()
+                except FileNotFoundError:
+                    item.update(state='failed', error='Saved result moved or deleted.')
+                    self._save(job)
+                else:
+                    outputs.append((path, stat))
+            if not outputs:
+                raise ValueError('No saved results remain. Check the history folder.')
+            cached = target.exists()
+            if cached:
+                try:
+                    stamp = target.stat().st_mtime_ns
+                    with zipfile.ZipFile(target) as z:
+                        if ([(i.filename, i.file_size) for i in z.infolist()] ==
+                                [(p.name, st.st_size) for p, st in outputs]
+                                and all(st.st_mtime_ns <= stamp for _, st in outputs)):
+                            return target
+                except zipfile.BadZipFile:
+                    pass
+                if self._leases.get(job_id, 0):
+                    raise ValueError('Wait for current downloads to finish and retry.')
+            require_space(target.parent, sum(st.st_size for _,st in outputs))
+            temporary=target.with_suffix('.zip.part')
+            try:
+                with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED) as archive:
+                    for path, _ in outputs:
+                        archive.write(path, arcname=path.name)
+                # The old ZIP may hold the last copy of a missing PNG.
+                if cached:
+                    target.rename(target.with_name(f'recovery-{uuid.uuid4().hex}.zip'))
+                temporary.replace(target)
+            finally:
+                discard_partial(temporary)
+            self._save(job)
             return target
 
     def clear(self, job_id: str) -> bool:

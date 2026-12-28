@@ -12,8 +12,8 @@ from . import panel_release as release
 from fastapi import HTTPException, Request, Response
 
 ROOT = Path(__file__).resolve().parents[1]
-PANEL = ROOT / 'LocalCutout-PS-1.8.ccx'
-EXPECTED = 'bf9dd6302e5f9ec8585d5efa219173789fc025b2ca11415ebbc8c203723ea962'
+PANEL = ROOT / 'LocalCutout-PS-2.0.ccx'
+EXPECTED = '3bf5b4a72728b1e4e2f904ddd2f4e116aa6f8f810f3c8d502c0771e86a73d7a8'
 
 
 def package():
@@ -95,7 +95,7 @@ def mount(app, last_contact, panel_version):
         if not data:
             raise HTTPException(409, 'Reinstall LocalCutout to restore the panel.')
         return Response(data, media_type='application/octet-stream', headers={
-            'Content-Disposition':'attachment; filename="LocalCutout-PS-1.8.5.ccx"',
+            'Content-Disposition':'attachment; filename="LocalCutout-PS-2.0.ccx"',
             'Cache-Control':'no-store'})
 
     @app.post('/api/plugins/photoshop/check')

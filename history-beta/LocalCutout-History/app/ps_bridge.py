@@ -1,16 +1,58 @@
 """One transient Photoshop job, serialized with the web queue."""
-import re, shutil, ctypes, hmac, os, secrets, threading, time, tempfile
+import sys, re, shutil, ctypes, hmac, os, secrets, threading, time, tempfile
 from pathlib import Path
 from fastapi import HTTPException, Request, Response
 from PIL import Image
 from .engine import remove_image, stop_engine
+from . import ps_memory
 
-def memory_ok():
-    if os.name != 'nt':
-        return True
-    buf=(ctypes.c_ulonglong*8)()
-    buf[0]=64
-    return bool(ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(buf))) and buf[2]>=2*1024**3
+def photoshop_peer(request):
+    """Match the connected client socket to a signed Photoshop process on Windows."""
+    if os.name!='nt' or not request.client or request.client.host!='127.0.0.1':
+        return False
+    import socket, struct, subprocess
+    from ctypes import wintypes as wt
+    try:
+        host,port=request.scope['server']
+        if host!='127.0.0.1':return False
+        def owner():
+            table=ctypes.windll.iphlpapi.GetExtendedTcpTable
+            size=wt.DWORD()
+            if table(None,ctypes.byref(size),False,2,5,0)!=122:return None
+            buf=ctypes.create_string_buffer(size.value)
+            if table(buf,ctypes.byref(size),False,2,5,0):return None
+            count=struct.unpack_from('<I',buf)[0]
+            for i in range(count):
+                state,src,sport,dst,dport,pid=struct.unpack_from('<I4sI4sII',buf,4+i*24)
+                if (state==5 and src==dst==socket.inet_aton(host)
+                    and socket.ntohs(sport & 65535)==request.client.port
+                    and socket.ntohs(dport & 65535)==port):
+                    return pid
+        pid=owner()
+        if not pid:return False
+        kernel=ctypes.windll.kernel32
+        kernel.OpenProcess.restype=wt.HANDLE
+        handle=kernel.OpenProcess(0x1000,False,pid)
+        if not handle:return False
+        try:
+            length=wt.DWORD(32768)
+            path=ctypes.create_unicode_buffer(length.value)
+            if not kernel.QueryFullProcessImageNameW(wt.HANDLE(handle),0,path,ctypes.byref(length)):return False
+            if Path(path.value).name.lower()!='photoshop.exe':return False
+            # Pass the executable path as data, never as PowerShell source.
+            check="""$s=Get-AuthenticodeSignature -LiteralPath $env:LC_CHECK_EXE
+if ($s.Status -eq 'Valid' -and $s.SignerCertificate.GetNameInfo('SimpleName',$false) -in @('Adobe Inc.','Adobe Systems Incorporated')) {exit 0}
+exit 1"""
+            exe=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
+            result=subprocess.run([str(exe),'-NoProfile','-NonInteractive','-Command',check],
+                env=dict(os.environ,LC_CHECK_EXE=path.value),timeout=12,creationflags=subprocess.CREATE_NO_WINDOW,
+                stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            return result.returncode==0 and owner()==pid
+        finally:
+            kernel.CloseHandle(wt.HANDLE(handle))
+    except (OSError,ValueError,KeyError,TypeError,struct.error,subprocess.TimeoutExpired):
+        return False
+
 
 def mount(app, store, preparation, folder):
     folder=Path(folder)
@@ -31,7 +73,7 @@ def mount(app, store, preparation, folder):
         nonlocal contact, panel_version
         contact = int(time.time())
         version = request.headers.get('x-localcutout-panel','')
-        panel_version = version if re.fullmatch(r'[0-9]{1,5}(?:\.[0-9]{1,5}){2}',version) else None
+        panel_version = version if re.fullmatch(r'[0-9]{1,5}(?:\.[0-9]{1,5}){1,2}',version) else None
     def auth(req):
         try: key=token.read_text().strip()
         except OSError: key=''
@@ -44,6 +86,25 @@ def mount(app, store, preparation, folder):
                 if j.get('finished',float('inf'))+600<time.monotonic(): jobs.pop(k)
     def active():
         with lock:return sum('finished' not in j for j in jobs.values())
+    def issue(request):
+        key=secrets.token_hex(32)
+        temp=token.with_suffix('.tmp')
+        temp.write_text(key,encoding='ascii')
+        temp.replace(token)
+        record(request)
+        return Response(content='{"token":"'+key+'"}',media_type='application/json',
+                        headers={'Cache-Control':'no-store'})
+
+    @app.post('/api/ps/v1/authorize/local')
+    def local(request:Request):
+        if (request.headers.get('origin','null')!='null'
+                or request.headers.get('sec-fetch-site')=='cross-site'
+                or request.headers.get('x-localcutout-panel') not in ('1.8.7','1.8.8','1.8.9','1.8.10','1.8.11','2.0')
+                or not photoshop_peer(request)):
+            raise HTTPException(403,'Cannot verify Photoshop. Use manual pairing.')
+        with lock:
+            return issue(request)
+
     @app.post('/api/ps/v1/pair')
     def pair(request:Request):
         with lock:
@@ -53,20 +114,21 @@ def mount(app, store, preparation, folder):
                     raise ValueError()
                 code.unlink()
             except (OSError,ValueError):raise HTTPException(403,'Invalid or expired code. Copy a new code.')
-            key=secrets.token_hex(32)
-            token.write_text(key)
-            record(request)
-            return {'token':key}
+            return issue(request)
     @app.get('/api/ps/v1/status')
     def status(request:Request):
         auth(request)
-        return {'phase':preparation()['phase'],'memory':memory_ok(),'protocol':'mask-v1','speed':True}
+        free=ps_memory.available()
+        return {'phase':preparation()['phase'],'memory':free is not None and free>=ps_memory.BASE,
+                'quickPixels':ps_memory.quick_pixels(free),
+                'aiMemory':free is not None and free>=ps_memory.AI,
+                'memoryKnown':free is not None,'protocol':'mask-v1','speed':True}
     def run(j,raw,w,h,c):
         try:
             with lock:
                 if j['cancel'].is_set():return
                 j['phase']='reading';j['stamp']=time.monotonic()
-            if not memory_ok():raise RuntimeError('Less than 2 GB of available RAM or memory check failed. Retry later.')
+            ps_memory.check(w*h,j['auto'])
             with tempfile.TemporaryDirectory(prefix='ps-tmp-',dir=folder) as tmp:
                 (Path(tmp)/'.ps-owned').touch()
                 src=Path(tmp)/'input.png';dst=Path(tmp)/('auto.mask' if j['auto'] else 'out.mask')
@@ -80,7 +142,8 @@ def mount(app, store, preparation, folder):
                         j['times'][prev]=round(now-j['stamp'],3)
                         j['stamp']=now
                         j['phase']=event['phase']
-                        if j['phase']=='white_done':j['route']='white'
+                        if j['phase']=='white_done':j['route']=event.get('route','white')
+                        if 'reason' in event:j['reason']=event['reason']
                 remove_image(src,dst,'birefnet-general-lite',progress,edge='clean',compute='cpu',cancel_event=j['cancel'])
                 result=dst.read_bytes()
                 if len(result)!=w*h:raise RuntimeError('Mask size mismatch')
@@ -93,12 +156,22 @@ def mount(app, store, preparation, folder):
             with lock:
                 j['phase']='cancelled' if j['cancel'].is_set() else ('failed' if 'error' in j else 'done')
                 j['finished']=time.monotonic()
+            # Local diagnostics only. Never log layer names, IDs or pixels.
+            if sys.stderr is not None:
+                try:
+                    print('PS_TIMING',j['phase'],j['route'],j.get('reason'),j['times'],
+                          file=sys.stderr,flush=True)
+                except (OSError, ValueError):
+                    pass
     @app.post('/api/ps/v1/jobs')
     async def submit(request:Request,w:int,h:int,c:int,auto:bool=False):
         auth(request)
         if min(w,h)<1 or w*h>25000000 or c not in (3,4):raise HTTPException(422,'Invalid dimensions or channels')
         if preparation()['phase']!='ready':raise HTTPException(409,'Model not ready. Check the LocalCutout tray icon.')
-        if not memory_ok():raise HTTPException(409,'Memory check failed or less than 2 GB available')
+        try:
+            ps_memory.check(w*h,auto)
+        except ps_memory.MemoryLimit as exc:
+            raise HTTPException(409,str(exc)) from exc
         with lock:
             collect()
             if jobs:raise HTTPException(409,'Previous job still active. Retry shortly or wait 10 minutes for cleanup.')
@@ -125,7 +198,7 @@ def mount(app, store, preparation, folder):
     def poll(request:Request,jid:str):
         with lock:
             j=get(request,jid)
-            return {'phase':j['phase'],'error':j.get('error'),'route':j['route'],'times':dict(j['times']),'elapsed':round(time.monotonic()-j['stamp'],1)}
+            return {'phase':j['phase'],'error':j.get('error'),'route':j['route'],'reason':j.get('reason'),'times':dict(j['times']),'elapsed':round(time.monotonic()-j['stamp'],1)}
     @app.get('/api/ps/v1/jobs/{jid}/mask')
     def mask(request:Request,jid:str):
         with lock:

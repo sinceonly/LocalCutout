@@ -12,16 +12,16 @@ from threading import Lock
 from urllib.parse import urlsplit
 from zipfile import ZipFile
 
-BUNDLED = '1.8.5'
+BUNDLED = '2.0'
 API = 'https://api.github.com/repositories/1497770879/releases'
-VERSION = r'(?:0|[1-9]\d{0,4})(?:\.(?:0|[1-9]\d{0,4})){2}'
+VERSION = r'(?:0|[1-9]\d{0,4})(?:\.(?:0|[1-9]\d{0,4})){1,2}'
 MAX_SIZE = 2 * 1024 * 1024
 
 
 def number(v):
     if not isinstance(v, str) or not re.fullmatch(VERSION, v):
         raise ValueError('Invalid version')
-    return tuple(map(int, v.split('.')))
+    return tuple(map(int, v.split('.'))) + ((0,) if v.count('.')==1 else ())
 
 
 class GitHubOnly(urllib.request.HTTPRedirectHandler):
@@ -96,7 +96,7 @@ class Releases:
                     raise ValueError('Invalid file name')
             m = json.loads(archive.read('manifest.json'))
             if (m['id'] != 'com.riva.localcutout.local14' or m['host']['app'] != 'PS'
-                    or m['main'] not in archive.namelist() or number(m['version']) <= (2,0,13)
+                    or m['main'] not in archive.namelist() or number(m['version']) <= (2,0,20)
                     or archive.testzip() is not None):
                 raise ValueError('Invalid panel')
             return data, m['host']['minVersion']

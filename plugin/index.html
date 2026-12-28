@@ -1,10 +1,78 @@
-<!doctype html><html><head><meta charset="utf-8"><style>
-html{height:100%;overflow:hidden}body{height:100vh;margin:0;display:flex;flex-direction:column;overflow:hidden;padding:0;background:#282b2d;color:#ededed;font-size:13px}h2{font-size:20px;margin:8px 0}p{margin:8px 0;line-height:1.55}small{color:#b2d6f6;font-size:11px}button,sp-textfield{width:100%;margin:5px 0;padding:8px;border-radius:5px}sp-textfield{padding:0}button{background:#42474a;color:white;border:0}button:disabled{opacity:.5}#go{background:#80bff6;color:#0d2841;font-weight:bold;height:38px}#track{height:4px;background:#45494a;margin:12px 0}#bar{background:#80bff6;width:0%;height:4px}#log{max-height:150px;overflow:auto;font-size:12px;color:#ccc}#state{min-height:34px}#pairbox,#stop{display:none}
-#support-popup{display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:#282b2d;padding:18px;overflow:auto}#support-popup img{width:220px;height:220px}#support{background:transparent;color:#b2d6f6}#panel-header{flex-shrink:0;padding:12px 14px 8px;border-bottom:1px solid #42474a}#header-row{display:flex;align-items:center;justify-content:space-between}#header-row h2{margin:4px 0;font-size:19px}#lang{width:64px;min-width:64px;flex-shrink:0;margin:0 0 0 8px;padding:6px}#panel-content{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 14px 14px}#support-popup{z-index:10}#support-popup img{height:221px}</style></head><body>
-<div id="panel-header"><small>PS / 1.8.5 · by plxsd</small><div id="header-row"><img src="brand.png" width="22" height="22" alt=""><h2>LocalCutout</h2><button id="lang" title="切换语言 / Switch language">中文</button></div></div><div id="panel-content"><div id="panel-inner">
-<p id="state">Checking local engine…</p>
-<button id="probe">Check connection</button><div id="pairbox"><p id="tip">Right-click the LocalCutout tray icon → Copy Photoshop pairing code</p><sp-textfield id="code" placeholder="Paste 32-character code"></sp-textfield><button id="pair">Connect</button></div>
-<sp-checkbox id="force">AI only</sp-checkbox><button id="go" disabled>Remove background</button><button id="stop">Cancel batch</button>
-<div id="track"><div id="bar"></div></div><div id="log"></div>
-<p><small id="note">CPU · Editable mask</small></p><button id="connect" disabled>Pair again</button>
-<button id="support">Support plxsd</button></div></div><div id="support-popup" role="dialog" aria-label="Support plxsd"><h2>plxsd</h2><p>谢谢你的打赏～</p><p>Thank you for your support!</p><img src="support-qr.png" alt="WeChat support QR code"><button id="support-close">Close / 关闭</button></div><script src="main.js"></script></body></html>
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{height:100%;margin:0;background-color:#fff;color:#182c45;font-size:13px;overflow:hidden}
+body{display:flex;flex-direction:column}
+#head,.row,#options{display:flex;flex-direction:row;align-items:center}
+#head{height:50px;flex-shrink:0;padding:0 13px;border-bottom:1px solid #e6edf5}
+#head img{width:21px;height:21px;margin-right:5px}
+#title{font-weight:bold;font-size:16px;flex:1;color:#132e50}
+#panel-content{overflow:auto;padding:13px;flex:1;min-height:0}
+#panel-inner{display:flex;flex-direction:column}
+.control{display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;height:37px;border-radius:19px;font-size:13px;font-weight:bold;color:#fff;background-color:#196ee9;margin:4px 0;text-align:center}
+.control:hover{background-color:#165ec7}
+.control:focus{border:1px solid #95bfff}
+#lang,#support,#manual{background-color:transparent;color:#386092;font-weight:normal}
+#lang{width:32px;font-size:12px}#support{width:25px;font-size:20px}#manual{height:27px;color:#1667d4;font-size:12px}
+#card{background-color:#f1f7ff;padding:12px;border-radius:13px;min-height:72px;margin-bottom:6px}
+#card.warn{background-color:#fff6e8}#card.warn #state{color:#8b511d}
+#state{color:#225da8;font-size:12px;line-height:1.55;margin:0}
+#selection{font-size:12px;color:#192f4b;font-weight:bold;margin-top:7px}
+#options{height:38px;justify-content:space-between;color:#213e60}
+#force{margin:0}
+#go,#options,#stop,#connect,#pairbox,#track,#fallback,#support-popup{display:none}
+#stop{color:#235b9b;background-color:#fff;border:1px solid #c5daf5}
+#track{height:4px;background-color:#d6e5fa;border-radius:2px;margin-top:8px}
+#bar{height:4px;width:0%;background-color:#2679f5;border-radius:2px}
+#eta,#log,#note,#version,#tip{font-size:11px;color:#5b728f;line-height:1.5}
+#log{max-height:105px;overflow:auto}#log p{margin:4px 0;color:#516d8e}
+#foot{margin-top:16px;justify-content:space-between}
+#code{width:100%}#tip{margin:6px 0}
+#support-popup{position:absolute;top:0;bottom:0;left:0;right:0;overflow:auto;padding:15px;background-color:#fff;z-index:9;color:#1a3455}
+#support-popup img{width:186px;height:187px}
+body,#head,#panel-content{background-color:#f6f9ff}
+#head{height:48px}#title{font-size:17px;color:#101e32}
+#head img{width:23px;height:23px;margin-right:7px}
+#card{padding:0 0 10px 0;background-color:#f6f9ff;min-height:0;border-radius:0;border-bottom:1px solid #dbe5f3}
+#card.warn{border-radius:9px;padding:8px}
+#state{flex:1;color:#223a59}#chip{color:#0953d0;font-size:11px;background-color:#deebff;padding:3px 7px;border-radius:12px;margin-left:4px}
+#selection{font-size:13px;margin-top:11px;color:#132139}
+#go{background-color:#095bfa;height:40px;border-radius:20px;font-size:15px}
+#go:hover{background-color:#0049db}
+#note{text-align:center;margin:5px 0 9px 0;font-size:12px}
+#settings,#gear{background-color:#f6f9ff;color:#273f5f}
+#gear{font-size:19px;width:28px}
+#settings{border-top:1px solid #dbe5f3;border-radius:0;justify-content:flex-start;height:34px}
+#extras{display:none;flex-direction:column}
+#foot{margin-top:0}#stop{color:#0953d0}
+#stop{background-color:#095bfa;color:#fff;height:40px;border-radius:20px}#head{height:40px;padding:0 11px}
+#title{font-size:15px}#head img{width:18px;height:18px}
+#gear{font-size:16px;height:28px}
+#panel-content{padding:9px 11px}
+#state,#selection{font-size:11px}#selection{margin-top:7px}
+#card{padding-bottom:7px;margin-bottom:8px}
+#options{height:auto;min-height:52px;background-color:#eef5ff;border:1px solid #d4e6ff;border-radius:11px;padding:7px;margin-bottom:6px}
+#spark{font-size:17px;color:#1464e9;margin-right:5px}
+#modeCopy{display:flex;flex-direction:column;flex:1;min-width:0}
+#forceLabel{color:#155bc8;font-weight:bold;font-size:12px}
+#modeHint{color:#576c88;font-size:10px;line-height:1.4;margin-top:2px}
+#force{flex-shrink:0;margin:0}
+#go,#stop{height:32px;border-radius:16px;font-size:13px}
+#note{font-size:11px;margin:3px 0 7px}
+#settings{font-size:12px;height:29px;margin:0}
+#log{max-height:86px}
+</style></head><body>
+<div id="head"><img src="brand.png" alt=""><span id="title">LocalCutout</span><div id="gear" class="control" role="button" tabindex="0">⚙</div></div>
+<div id="panel-content"><div id="panel-inner">
+<div id="card"><div class="row"><p id="state">Checking local engine…</p><span id="chip">CPU</span></div><div id="selection"></div><div id="track"><div id="bar"></div></div><div id="eta"></div></div>
+<div class="control" role="button" tabindex="0" id="probe">Reconnect</div>
+<div id="pairbox"><div class="control" role="button" tabindex="0" id="authorize">Reconnect</div><div class="control" role="button" tabindex="0" id="manual">Use a pairing code</div>
+<div id="fallback"><p id="tip"></p><sp-textfield id="code"></sp-textfield><div class="control" role="button" tabindex="0" id="pair">Connect</div></div></div>
+
+<div id="options"><span id="spark">✧</span><div id="modeCopy"><span id="forceLabel">Smart cutout</span><span id="modeHint"></span></div><sp-switch id="force" aria-label="AI only"></sp-switch></div>
+<div id="go" class="control" role="button" tabindex="0">Remove background</div>
+<div id="stop" class="control" role="button" tabindex="0">Cancel</div>
+<div id="connect"></div><div id="log"></div>
+<div id="note"></div>
+<div class="control" role="button" tabindex="0" id="settings"></div>
+<div id="extras"><div id="foot" class="row"><div id="lang" class="control" role="button" tabindex="0">中文</div><div class="control" role="button" tabindex="0" id="support" title="Support plxsd / 打赏">♡</div><span id="version">2.0</span></div></div>
+</div></div>
+<div id="support-popup" role="dialog" aria-label="Support plxsd"><h2>plxsd</h2><p>谢谢你的打赏～</p><p>Thank you for your support!</p><img src="support-qr.png" alt="WeChat support QR code"><div class="control" role="button" tabindex="0" id="support-close">Close / 关闭</div></div><script src="main.js"></script></body></html>

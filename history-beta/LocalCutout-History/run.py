@@ -15,7 +15,7 @@ def healthy() -> bool:
     try:
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(URL+'/api/health',timeout=1) as response:
             data = json.load(response)
-            return data.get('app')=='local-cutout' and data.get('local') is True and data.get('version')=='1.8.3' and data.get('instance_id')==os.environ.get('CUTOUT_INSTANCE_ID')
+            return data.get('app')=='local-cutout' and data.get('local') is True and data.get('version')=='2.0' and data.get('instance_id')==os.environ.get('CUTOUT_INSTANCE_ID')
     except Exception:
         return False
 
@@ -47,7 +47,7 @@ def main() -> None:
     threading.Thread(target=open_when_ready,daemon=True).start()
     print(f'Local Cutout: {URL}\nKeep this window open. Press Ctrl+C to stop.\nFirst use of each model downloads model files; please wait.')
     try:
-        server = uvicorn.Server(uvicorn.Config(create_app(),host=HOST,port=PORT,log_level='info',access_log=False,limit_concurrency=8))
+        server = uvicorn.Server(uvicorn.Config(create_app(),host=HOST,port=PORT,proxy_headers=False,log_level='info',access_log=False,limit_concurrency=8))
         def watch_stop():
             from pathlib import Path
             marker = os.environ.get('CUTOUT_STOP_FILE')

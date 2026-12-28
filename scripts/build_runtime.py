@@ -56,3 +56,4 @@ manifest["microsoft_runtime"] = {
               for dll in sorted(runtime.glob("*.dll")) if "140" in dll.name],
 }
 manifest_path.write_text(json.dumps(manifest, indent=2))
+

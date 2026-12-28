@@ -1,14 +1,8 @@
-name: Build and publish full Windows installer
-# Includes optional click-to-open support; never shown automatically.
+name: LocalCutout 2.0 Windows build
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/publish-full.yml'
-      - 'RELEASE.md'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: full-release
   cancel-in-progress: false
@@ -34,7 +28,13 @@ jobs:
       - name: Check application and panel
         shell: pwsh
         run: |
-          python -m pytest history-beta/LocalCutout-History/tests -q
+          Push-Location history-beta/LocalCutout-History
+          python -m pytest -q tests/test_ps_memory.py tests/test_alpha_padding.py tests/test_smart.py tests/test_recovery.py tests/test_panel_check.py tests/test_stability.py tests/test_quiet_setup.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pytest -q tests/test_api.py tests/test_bootstrap.py tests/test_jobs.py tests/test_beta3.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+          node test-panel-connect.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node test-panel.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -60,23 +60,23 @@ jobs:
           $exe = Get-Item deliverables/*Setup.exe
           $install = Start-Process $exe.FullName -ArgumentList '/S' -PassThru -Wait
           if ($install.ExitCode -ne 0) { throw "Clean installation failed" }
-          $dir = Join-Path $env:LOCALAPPDATA 'Programs\LocalCutoutGPUBeta'
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\LocalCutout'
           & "$dir\runtime\python.exe" -X utf8 scripts/smoke_windows.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $remove = Start-Process "$dir\Uninstall.exe" -ArgumentList "/S _?=$dir" -PassThru -Wait
           if ($remove.ExitCode -ne 0 -or (Test-Path "$dir\runtime") -or (Test-Path "$dir\app") -or !(Test-Path "$dir\data\result.png")) { throw "Uninstall check failed" }
           Write-Host "Clean install and uninstall passed; user data retained"
           foreach ($kind in 'Setup','Update') {
-            $name = "LocalCutout-1.8.3-Windows-x64-$kind"
-            Compress-Archive -Path "deliverables/$name.exe","INSTALL.txt" -DestinationPath "$name.zip"
+            $name = "LocalCutout-2.0-Windows-x64-$kind"
+            Compress-Archive -Path "deliverables/$name.exe","README.md" -DestinationPath "$name.zip"
           }
-          Get-FileHash -Path *.zip,LocalCutout-PS-1.8.5.ccx -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content SHA256SUMS.txt -Encoding ascii
-      - name: Publish stable desktop and standalone Photoshop update
-        if: github.ref == 'refs/heads/main'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh release create v1.8.3 --target "$GITHUB_SHA" --title "LocalCutout 1.8.3 · 重大更新 | Photoshop plugin updates" --notes-file RELEASE.md --draft LocalCutout-1.8.3-Windows-x64-{Setup,Update}.zip LocalCutout-PS-1.8.5.ccx SHA256SUMS.txt
-          gh release edit v1.8.3 --draft=false --latest
+          Get-FileHash -Path *.zip,LocalCutout-PS-2.0.ccx -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content LocalCutout-2.0-SHA256.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalCutout-2.0-Windows-x64
+          if-no-files-found: error
+          path: |
+            LocalCutout-2.0-Windows-x64-*.zip
+            LocalCutout-PS-2.0.ccx
+            LocalCutout-2.0-SHA256.txt
+

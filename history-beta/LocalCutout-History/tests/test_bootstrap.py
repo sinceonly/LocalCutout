@@ -106,3 +106,4 @@ def test_retry_during_blocked_connection_closes_late_response(tmp_path):
         release.set()
     assert closed.wait(2)
     assert part.read_bytes()==b'checkpoint'
+

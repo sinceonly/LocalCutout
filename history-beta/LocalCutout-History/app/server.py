@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from .jobs import JobStore, MAX_BYTES, MAX_FILES
+from .jobs import JobStore, require_space, MAX_BYTES, MAX_FILES
 
 
 MAX_REQUEST = MAX_FILES * MAX_BYTES + 1024 * 1024
@@ -132,7 +132,7 @@ def create_app(store: JobStore | None = None) -> FastAPI:
 
     @app.get('/api/health')
     def health():
-        return {'app':'local-cutout','patch':'workspace','version':'1.8.3','local':True,
+        return {'app':'local-cutout','patch':'workspace','version':'2.0','local':True,
                 'instance_id':os.environ.get('CUTOUT_INSTANCE_ID'),
                 'active_batches':store.active_count()+ps_active(), 'active_downloads':store.active_downloads()}
 
@@ -182,7 +182,7 @@ def create_app(store: JobStore | None = None) -> FastAPI:
             raise HTTPException(429,'Three batches are active or waiting. Try again later.')
         uploading += 1
         try:
-            async with request.form(max_files=50,max_fields=3) as form:
+            async with request.form(max_files=50,max_fields=4) as form:
                 incoming = form.getlist('files')
                 if not incoming or len(incoming)>50 or not all(isinstance(x,UploadFile) for x in incoming):
                     raise HTTPException(422,'Select 1–50 images.')
@@ -197,6 +197,7 @@ def create_app(store: JobStore | None = None) -> FastAPI:
                 compute=form.get('compute','cpu')
                 if not isinstance(compute,str) or compute not in {'auto','cpu'}:raise HTTPException(422,'Invalid processing mode')
                 compute='cpu'
+                require_space(store.root, sum(f.size or 0 for f in incoming))
                 with tempfile.TemporaryDirectory(prefix='upload-',dir=store.root) as staging:
                     files=[]
                     for i,upload in enumerate(incoming):
@@ -209,7 +210,9 @@ def create_app(store: JobStore | None = None) -> FastAPI:
                                     raise HTTPException(422,'Maximum 20 MB per image')
                                 output.write(chunk)
                         files.append((upload.filename or 'Image.png',path))
-                    return {'id':await asyncio.to_thread(store.submit_paths,files,model,edge,compute)}
+                    return {'id':await asyncio.to_thread(store.submit_staged,files,model,edge,compute,form.get('dpi','source'))}
+        except OSError as exc:
+            raise HTTPException(503,'Upload failed. Check free disk space and folder permissions.') from exc
         except ValueError as exc:
             raise HTTPException(422,str(exc)) from exc
         except StarletteHTTPException as exc:
@@ -246,6 +249,35 @@ def create_app(store: JobStore | None = None) -> FastAPI:
         except KeyError:
             raise HTTPException(404,'Image not found')
 
+    # Bound decode memory even when a history page contains twenty large PNGs.
+    from threading import Lock
+    thumbnail_lock=Lock()
+    previewing=None
+
+    @app.get('/api/jobs/{jid}/thumbnail/{index}')
+    def thumbnail(jid: str,index: int):
+        nonlocal previewing
+        from PIL import Image
+        with thumbnail_lock:
+            try:
+                path=store.download_path(jid,'result',index)
+                previewing=jid
+            except KeyError:
+                raise HTTPException(404,'Preview unavailable')
+            try:
+                with Image.open(path,formats=['PNG']) as im:
+                    if im.width*im.height>25_000_000:
+                        raise HTTPException(422,'Preview too large')
+                    im.thumbnail((144,144),Image.Resampling.LANCZOS)
+                    buf=io.BytesIO()
+                    im.save(buf,format='PNG')
+                return Response(buf.getvalue(),media_type='image/png',headers={'Cache-Control':'no-store'})
+            except (OSError,ValueError,Image.DecompressionBombError):
+                raise HTTPException(404,'Preview unavailable')
+            finally:
+                store.release_download(jid)
+                previewing=None
+
     @app.get('/api/jobs/{jid}/result/{index}')
     def result(jid: str,index: int,download: bool=False):
         try:
@@ -261,11 +293,22 @@ def create_app(store: JobStore | None = None) -> FastAPI:
             raise HTTPException(404,'Job not found')
         except ValueError as exc:
             raise HTTPException(409,str(exc))
+        except OSError:
+            raise HTTPException(503,'Cannot create ZIP. Check free space and close open files, then retry.')
 
     @app.delete('/api/jobs/{jid}')
     def clear(jid: str):
         try:
-            if not store.clear(jid):
+            # A newly opened history tab may still be reading this thumbnail.
+            # Wait only for this preview and never bypass active download leases.
+            if previewing == jid and thumbnail_lock.acquire(timeout=1.0):
+                try:
+                    cleared=store.clear(jid)
+                finally:
+                    thumbnail_lock.release()
+            else:
+                cleared=store.clear(jid)
+            if not cleared:
                 raise HTTPException(409,'Wait for processing and downloads to finish.')
             return {'ok':True}
         except KeyError:

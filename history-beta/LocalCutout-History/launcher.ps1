@@ -33,13 +33,12 @@ $stopPath = Join-Path $data 'stop'
 $python = Join-Path $root 'runtime\python.exe'
 $url = 'http://127.0.0.1:8769'
 $script:process = $null
-$script:opened = $false
 $script:lastPhase = ''
 $script:startedAt = Get-Date
 $script:quitting = $false
-$script:balloonShown = $false
 $form = New-Object System.Windows.Forms.Form
 $form.Text = (LocalText 'LocalCutout · CPU' 'LocalCutout · CPU')
+$form.ShowInTaskbar = $false
 $form.Opacity = 0
 $form.ClientSize = New-Object System.Drawing.Size(720,444)
 $form.StartPosition = 'CenterScreen'
@@ -60,9 +59,9 @@ function Label($text,$x,$y,$width,$height,$size,$colour) {
     return $label
 }
 $title = Label (LocalText 'LocalCutout  /  by plxsd' 'LocalCutout  /  by plxsd') 36 28 640 42 21 '#14243B'
-$subtitle = Label (LocalText 'Local processing · 1.8.3 · CPU' '后台常驻 · 本机处理 · 1.8.3 · CPU') 38 79 640 28 10 '#617087'
+$subtitle = Label (LocalText 'Local processing · 2.0 · CPU' '后台常驻 · 本机处理 · 2.0 · CPU') 38 79 640 28 10 '#617087'
 $heading = Label (LocalText 'Getting started' '准备开始') 38 132 640 34 15 '#14243B'
-$detail = Label (LocalText 'Checking the runtime and model cache.' '检查内置环境。首次需要准备约 973 MB 模型，可复用旧版缓存。') 38 175 640 66 10 '#516884'
+$detail = Label (LocalText 'Checking the runtime and model cache.' '检查内置环境。首次需要准备约 224 MB 模型，可复用旧版缓存。') 38 175 640 66 10 '#516884'
 $bar = New-Object System.Windows.Forms.ProgressBar
 $bar.Location = New-Object System.Drawing.Point(40,248)
 $bar.Size = New-Object System.Drawing.Size(640,18)
@@ -111,7 +110,7 @@ $menuLogs = $menu.Items.Add((LocalText 'Open logs folder' '查看日志文件夹
 $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
 $script:localized=@{
     'Cannot save startup status. Check permissions.'='无法写入启动状态，请检查文件权限'
-    'Verifying model'='校验模型文件'
+    'Checking files'='校验模型文件'
     'Model verification failed. See the log for its path. The original is unchanged.'='已有模型校验失败，请查看日志中的路径。原文件未修改。'
     'Using the cached model'='已复用本机模型，无需重新下载'
     'Existing download verified'='已完成的下载通过校验，无需重新下载'
@@ -136,7 +135,7 @@ $langMenu.Add_Click({
     try { [IO.File]::WriteAllText($script:pref,(LocalText 'en' 'zh')) } catch {}
     $langMenu.Text=(LocalText 'Language: English / 中文' '语言：中文 / English')
     $form.Text=(LocalText 'LocalCutout · CPU' 'LocalCutout · CPU')
-    $subtitle.Text=(LocalText 'Local processing · 1.8.3 · CPU' '后台常驻 · 本机处理 · 1.8.3 · CPU')
+    $subtitle.Text=(LocalText 'Local processing · 2.0 · CPU' '后台常驻 · 本机处理 · 2.0 · CPU')
     $open.Text=(LocalText 'Open workspace' '打开抠图网页')
     $retry.Text=(LocalText 'Retry' '重试准备')
     $logs.Text=(LocalText 'View logs' '查看日志')
@@ -152,6 +151,7 @@ $menuQuit = $menu.Items.Add((LocalText 'Quit LocalCutout' '退出LocalCutout'))
 $tray.ContextMenuStrip = $menu
 $tray.Visible = $true
 function ShowPanel {
+    $form.ShowInTaskbar = $true
     $form.Opacity = 1
     $form.Show()
     $form.WindowState = 'Normal'
@@ -159,12 +159,6 @@ function ShowPanel {
 }
 function HidePanel {
     $form.Hide()
-    if (-not $script:balloonShown) {
-        $tray.BalloonTipTitle = (LocalText 'LocalCutout is still running' 'LocalCutout仍在后台运行')
-        $tray.BalloonTipText = (LocalText 'Double-click to open the workspace. Right-click for options.' '抠图不会中断。双击此图标打开网页；右键可显示面板或退出。')
-        $tray.ShowBalloonTip(4000)
-        $script:balloonShown = $true
-    }
 }
 function StartWorker {
     if ($script:process -and -not $script:process.HasExited) { return }
@@ -176,7 +170,6 @@ function StartWorker {
     }
     Remove-Item $statusPath -ErrorAction SilentlyContinue
     Remove-Item $stopPath -ErrorAction SilentlyContinue
-    $script:opened = $false
     $script:lastPhase = ''
     $script:startedAt = Get-Date
     $retry.Enabled = $false
@@ -201,7 +194,7 @@ function RequestQuit {
     if ($open.Enabled) {
         try {
             $health = Invoke-RestMethod -Uri ($url + '/api/health') -TimeoutSec 2
-            if ($health.version -ne '1.8.3') { throw (LocalText 'Service status unavailable' '无法确认服务状态') }
+            if ($health.version -ne '2.0') { throw (LocalText 'Service status unavailable' '无法确认服务状态') }
             if (($health.active_batches -gt 0) -or ($health.active_downloads -gt 0)) {
                 $message = (LocalText 'Processing or downloads are active. Quit and interrupt them?' '当前仍有抠图任务或结果下载，退出会中断。确定退出吗？')
             } elseif ($script:lastPhase -ne 'ready') {
@@ -225,11 +218,22 @@ $menuOpen.Add_Click({ Start-Process ($url + "/?v=18r2") })
 $menuPanel.Add_Click({ ShowPanel })
 $menuLogs.Add_Click({ Start-Process -FilePath explorer.exe -ArgumentList ('"' + $data + '"') })
 $menuQuit.Add_Click({ RequestQuit })
-$tray.Add_DoubleClick({ if ($open.Enabled) { Start-Process ($url + "/?v=18r2") } else { ShowPanel } })
+$script:workspaceRequested = $false
+function OpenWorkspace {
+    if ($open.Enabled) {
+        $script:workspaceRequested = $false
+        Start-Process ($url + "/?v=18r2")
+    } elseif ($retry.Enabled) {
+        ShowPanel
+    } else {
+        $script:workspaceRequested = $true
+    }
+}
+$tray.Add_DoubleClick({ OpenWorkspace })
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 500
 $timer.Add_Tick({
-    if ($showEvent.WaitOne(0)) { if ($open.Enabled) { Start-Process ($url + "/?v=18r2") } else { ShowPanel } }
+    if ($showEvent.WaitOne(0)) { OpenWorkspace }
     $seconds = [int]((Get-Date) - $script:startedAt).TotalSeconds
     if ($script:lastPhase -eq 'ready') { $elapsed.Text = (LocalText 'Running in the background. Closing the browser will not stop the service.' '后台运行中 · 关闭网页或收起面板不会停止服务') }
     else { $elapsed.Text = (LocalText "Elapsed: $seconds s" "已用时 $seconds 秒") }
@@ -242,7 +246,7 @@ $timer.Add_Tick({
                 if ($script:localized.ContainsKey($detail.Text)) {$detail.Text=$script:localized[$detail.Text]}
                 else {$detail.Text=$detail.Text.Replace('Downloading model: ','下载模型：').Replace('About ','预计剩余 ').Replace(' s left',' 秒').Replace('Download interrupted. Retrying','下载中断，正在重试').Replace('from the last checkpoint','续传').Replace('Model download failed after five attempts. Check your connection and retry to resume. Details: ','下载失败，请检查网络后重试。')}
             }
-            $names = @{web_ready=(LocalText 'Workspace ready' '网页已就绪');retrying=(LocalText 'Reconnecting' '下载中断，自动重连');checking=(LocalText 'Checking runtime' '检查运行环境');verifying=(LocalText 'Verifying model' '校验模型');migrating=(LocalText 'Importing model' '复用旧版模型');downloading=(LocalText 'Downloading model' '下载抠图模型');cached=(LocalText 'Model ready' '模型已就绪');starting=(LocalText 'Starting service' '启动本地服务');ready=(LocalText 'Running' '已在后台运行');error=(LocalText 'Setup failed' '准备失败');cancelled=(LocalText 'Stopped' '已停止')}
+            $names = @{web_ready=(LocalText 'Workspace ready' '网页已就绪');retrying=(LocalText 'Reconnecting' '下载中断，自动重连');checking=(LocalText 'Checking runtime' '检查运行环境');verifying=(LocalText 'Checking files' '正在检查');migrating=(LocalText 'Getting ready' '正在准备');downloading=(LocalText 'Getting ready' '正在准备');cached=(LocalText 'Almost ready' '即将就绪');starting=(LocalText 'Starting service' '启动本地服务');ready=(LocalText 'Running' '已在后台运行');error=(LocalText 'Setup failed' '准备失败');cancelled=(LocalText 'Stopped' '已停止')}
             $heading.Text = $names[[string]$state.phase]
             $tray.Text = (LocalText 'LocalCutout · ' 'LocalCutout · ') + $heading.Text
             if ($null -eq $state.percent) { $bar.Style = 'Marquee' }
@@ -250,13 +254,9 @@ $timer.Add_Tick({
             if ($state.web_available -or $state.phase -eq 'ready') {
                 $open.Enabled = $true
                 $menuOpen.Enabled = $true
-                if (-not $script:opened) {
-                    # Photoshop mode: keep browser closed until requested.
-                    $script:opened = $true
-                    HidePanel
-                }
+                if ($script:workspaceRequested) { OpenWorkspace }
             }
-            if ($state.phase -eq 'error') { $retry.Enabled = $true; if (-not $state.web_available -and -not $form.Visible) { ShowPanel } }
+            if ($state.phase -eq 'error') { $retry.Enabled = $true }
         } catch { }
     }
     if ($script:process -and $script:process.HasExited) {

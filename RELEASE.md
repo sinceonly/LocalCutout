@@ -1,21 +1,48 @@
-**首次安装 / New PC → [Windows x64 Setup](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-1.8.3-Windows-x64-Setup.zip)** · [从 1.8 系列升级 / Update](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-1.8.3-Windows-x64-Update.zip)
+# LocalCutout 2.0
 
-## 重大更新：Photoshop 插件可独立更新 / Photoshop updates via GitHub
+zh: 智能识别白底商品，按可用内存安排快抠，支持逐张移除图片和可编辑的 Photoshop 蒙版。
+en: Smart white-background removal, memory-aware processing, individual queue removal and editable Photoshop masks.
 
-**桌面端 1.8.3 内置 Photoshop 插件 1.8.5，两者独立编号。** 打开 LocalCutout → 插件 → 检查更新，查看 GitHub 正式版插件和更新摘要。点击安装或更新后，在 Adobe Creative Cloud 确认。以后只升级插件，无需重装桌面端。
+## 选择下载文件
 
-**Desktop 1.8.3 includes panel 1.8.5.** Open LocalCutout → Plugins → Check for updates to see the latest stable panel and release summary. Choose Install or Update and confirm in Creative Cloud. Future panel updates do not require reinstalling the desktop app.
+| 使用场景 | 文件 |
+| --- | --- |
+| 新电脑或需要修复运行环境 | LocalCutout-2.0-Windows-x64-Setup.zip |
+| 已有兼容安装，保留本机运行环境 | LocalCutout-2.0-Windows-x64-Update.zip |
+| 单独安装 Photoshop 插件，需先安装桌面端 | LocalCutout-PS-2.0.ccx |
+| 查看源码和构建流程 | LocalCutout-2.0-Source.zip |
 
-[单独下载插件 / Photoshop CCX](https://github.com/sinceonly/LocalCutout/releases/download/v1.8.3/LocalCutout-PS-1.8.5.ccx) · Photoshop 25.0+ · 需要本机引擎 / Desktop engine required.
+## 本次更新
 
-zh: 更新蓝色品牌图标，支持中英文切换；切换文档时可继续识别，返回原文档后自动应用可编辑蒙版。
+- Photoshop 默认智能判断白底商品，保留浅色轮廓和商品内部文字。复杂素材可选择 AI 精抠，结果写入可编辑的图层蒙版。
+- 智能模式按可用内存与图层大小判断是否可以快抠。低于 2 GiB 可用内存时，符合条件的图层仍可快抠。需要 AI 且内存不足的图层会跳过，可在释放内存后重试。
+- 网页工作台使用左侧队列、中央预览和右侧设置。处理前可单独移除误选图片。历史记录采用缩略图预览，支持查看、下载和删除。
+- 默认模型在首次使用时后台下载，约 224 MB，可复用本机缓存。图片在本机处理。
 
-en: New blue icon and bilingual controls. Switch documents during inference, then return to apply the editable mask.
+## 安装和升级
 
-## Windows 10/11 x64
+支持 Windows 10 / 11 x64，插件需要 Photoshop 25 或更高版本。请先保存工作并备份安装目录下的 data 文件夹。关闭 Photoshop，从系统托盘退出 LocalCutout，完整解压后运行安装程序。
 
-- 首次使用需联网下载模型。图片在本机 CPU 处理。新版工作台支持滑动对比、批量透明 PNG 导出、本机历史和插件安装检测。
-- Extract and run the EXE. The first model download requires internet. Process images locally on CPU, compare results and export transparent PNGs in batches.
-- 升级前请退出托盘程序。GitHub 的 Source code 不是安装包。 / Quit the tray app before upgrading. Choose Setup, not Source code, for a new PC.
+**先升级桌面端，再从「插件」页面安装内置插件。** 旧版更新检查可能找不到 2.0 插件。Adobe 如显示内部版本 2.0.20，属于同一发行版。Windows 安装程序和更新程序未签名，请核对来源和校验值。
+
+## English
+
+Use Setup for a new Windows 10/11 x64 installation or Update for a compatible installation. Back up the data folder, close Photoshop, quit LocalCutout from the tray, extract the ZIP and run the executable. The Windows executables are unsigned. Verify the files against the checksums below.
+
+Update the desktop app first. Then install the bundled Photoshop panel from Plugins through Creative Cloud. Photoshop 25 or later is required. Adobe may show the internal package version 2.0.20.
+
+Automatic mode can process eligible white-background layers with less than 2 GiB available memory. AI processing still requires at least 2 GiB available. Retry skipped layers after freeing memory. The default model downloads once in the background (about 224 MB). Images are processed locally.
 
 Made with love by plxsd.
+
+
+LocalCutout-PS-2.0.ccx SHA256: 3bf5b4a72728b1e4e2f904ddd2f4e116aa6f8f810f3c8d502c0771e86a73d7a8
+
+## SHA-256
+
+```text
+a2f734accba763ca36f55c29339b882e2b568a01eed8796f439c5fd82689394b  LocalCutout-2.0-Source.zip
+6dd8304a294e766b81d5e01f8fddbe174eca50e26bd99fff9ca88a0831175f20  LocalCutout-2.0-Windows-x64-Setup.zip
+e4a8f54a3c327187ae7838c350f92b39e33ed622e4c230d290deb2c49f8f229d  LocalCutout-2.0-Windows-x64-Update.zip
+3bf5b4a72728b1e4e2f904ddd2f4e116aa6f8f810f3c8d502c0771e86a73d7a8  LocalCutout-PS-2.0.ccx
+```

@@ -8,7 +8,7 @@ from app.server import create_app
 
 def test_preflight_and_contact(tmp_path, monkeypatch):
     monkeypatch.setenv('CUTOUT_DATA_DIR', str(tmp_path))
-    panel = Path(__file__).resolve().parents[3]/'LocalCutout-PS-1.8.5.ccx'
+    panel = Path(__file__).resolve().parents[3]/'LocalCutout-PS-2.0.ccx'
     monkeypatch.setattr(panel_check, 'PANEL', panel)
     mock = dict(versions=['24.7.0', '26.0.0'], association=False, cloud=True, running=False)
     monkeypatch.setattr(panel_check, 'windows_probe', lambda: mock)
@@ -37,7 +37,7 @@ def test_install_and_releases(tmp_path,monkeypatch):
     from app import panel_release as release
     import hashlib,io,json,zipfile
     monkeypatch.setenv('CUTOUT_DATA_DIR',str(tmp_path))
-    panel=Path(__file__).resolve().parents[3]/'LocalCutout-PS-1.8.5.ccx'
+    panel=Path(__file__).resolve().parents[3]/'LocalCutout-PS-2.0.ccx'
     monkeypatch.setattr(panel_check,'PANEL',panel)
     versions=['24.1.0']
     monkeypatch.setattr(panel_check,'windows_probe',lambda:dict(versions=versions))
@@ -46,29 +46,29 @@ def test_install_and_releases(tmp_path,monkeypatch):
     buf=io.BytesIO()
     with zipfile.ZipFile(panel) as src,zipfile.ZipFile(buf,'w') as dst:
         for name in src.namelist():
-            dst.writestr(name,src.read(name).replace(b'2.0.13',b'2.0.14'))
+            dst.writestr(name,src.read(name).replace(b'2.0.20',b'2.0.21'))
     data=buf.getvalue()
-    asset=dict(id=33,name='LocalCutout-PS-1.8.10.ccx',state='uploaded',digest='sha256:'+hashlib.sha256(data).hexdigest())
+    asset=dict(id=33,name='LocalCutout-PS-2.1.ccx',state='uploaded',digest='sha256:'+hashlib.sha256(data).hexdigest())
     item=dict(draft=False,prerelease=False,assets=[asset],body='zh: 测试更新\nen: Test update')
     def fetch(path,binary=False):
         if binary:
             assert path=='/assets/33'
             return data
-        return json.dumps([item,dict(item,prerelease=True,assets=[dict(asset,name='LocalCutout-PS-2.0.0.ccx')])])
+        return json.dumps([item,dict(item,prerelease=True,assets=[dict(asset,name='LocalCutout-PS-3.0.ccx')])])
     monkeypatch.setattr(release,'fetch',fetch)
     with TestClient(create_app(),base_url='http://localhost') as c:
         install='/api/plugins/photoshop/install?version='
         check='/api/plugins/photoshop/releases?refresh=true'
-        assert c.post(install+'1.8.5').status_code==403
+        assert c.post(install+'2.0').status_code==403
         c.headers.update({'x-localcutout':'panel','origin':'http://localhost'})
-        assert c.post(install+'1.8.5').json()['detail']=='photoshop'
+        assert c.post(install+'2.0').json()['detail']=='photoshop'
         versions.append('26.0.1')
-        assert c.post(install+'1.8.5').json()['state']=='opened'
+        assert c.post(install+'2.0').json()['state']=='opened'
         info=c.post(check).json()
-        assert info['latest']=='1.8.10' and info['notes']['zh']=='测试更新'
-        assert c.post(install+'1.8.10').is_success
+        assert info['latest']=='2.1' and info['notes']['zh']=='测试更新'
+        assert c.post(install+'2.1').is_success
         asset['digest']='sha256:bad'
         c.post(check)
-        assert c.post(install+'1.8.10').status_code==422
+        assert c.post(install+'2.1').status_code==422
         assert c.post(install+'../../test').status_code==422
-        assert opened==['1.8.5','1.8.10']
+        assert opened==['2.0','2.1']

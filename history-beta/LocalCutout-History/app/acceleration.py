@@ -3,7 +3,7 @@ import os
 
 def thread_limit(model):
     if model!='birefnet-general-lite':return 2
-    return min(4,max(2,(os.cpu_count() or 4)//4))
+    return min(4,max(2,(os.cpu_count() or 4)//2))
 
 COMPUTE_MODES = {'auto', 'cpu'}
 

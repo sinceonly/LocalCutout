@@ -14,23 +14,25 @@ Var CleanupVisited
 Var CleanupDialog
 Var UninstallSummary
 
-Name "LocalCutout 1.8.3"
+Name "LocalCutout 2.0"
 !ifdef OFFLINE
-OutFile "../deliverables/LocalCutout-1.8-Workspace-r3-Offline-Setup.exe"
+OutFile "../deliverables/LocalCutout-2.0-Windows-x64-Offline-Setup.exe"
 !else ifdef UPGRADE_ONLY
-OutFile "../deliverables/LocalCutout-1.8.3-Windows-x64-Update.exe"
+OutFile "../deliverables/LocalCutout-2.0-Windows-x64-Update.exe"
 !else
-OutFile "../deliverables/LocalCutout-1.8.3-Windows-x64-Setup.exe"
+OutFile "../deliverables/LocalCutout-2.0-Windows-x64-Setup.exe"
 !endif
-InstallDir "$LOCALAPPDATA\Programs\LocalCutoutGPUBeta"
+InstallDir "$LOCALAPPDATA\Programs\LocalCutout"
 InstallDirRegKey HKCU "Software\LocalCutoutGPUBeta" "InstallDir"
 RequestExecutionLevel user
-SetCompressor /SOLID zlib
+SetCompressor /SOLID lzma
+SetCompressorDictSize 8
+ShowInstDetails hide
 BrandingText "LocalCutout  /  by plxsd"
-VIProductVersion "1.8.3.0"
+VIProductVersion "2.0.0.0"
 VIAddVersionKey /LANG=1033 "ProductName" "LocalCutout"
 VIAddVersionKey /LANG=1033 "FileDescription" "LocalCutout Setup"
-VIAddVersionKey /LANG=1033 "FileVersion" "1.8.3"
+VIAddVersionKey /LANG=1033 "FileVersion" "2.0"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (c) 2026 plxsd; third-party notices included"
 
 VIAddVersionKey /LANG=1033 "CompanyName" "plxsd"
@@ -38,21 +40,26 @@ VIAddVersionKey /LANG=1033 "CompanyName" "plxsd"
 !define MUI_UNICON "../history-beta/LocalCutout-History/cutout.ico"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "sidebar.bmp"
 !define MUI_HEADER_TRANSPARENT_TEXT
+!define MUI_BGCOLOR "FFFFFF"
+!define MUI_TEXTCOLOR "152F51"
+!define MUI_INSTFILESPAGE_COLORS "234F86 F2F7FF"
+!define MUI_CUSTOMFUNCTION_GUIINIT BrandControls
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "Welcome to LocalCutout"
+!define MUI_WELCOMEPAGE_TITLE "Set up LocalCutout"
 !define MUI_WELCOMEPAGE_TEXT "$WelcomeMessage"
-!define MUI_DIRECTORYPAGE_TEXT_TOP "Choose a dedicated folder on a local drive. Allow 2 GB for the runtime, model and cache."
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Choose a dedicated folder on a local drive. Allow 2 GB for LocalCutout and its cache."
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_PAGE_CUSTOMFUNCTION_PRE UpgradeDirectoryPre
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW BrandDirectory
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE VerifyDirectory
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_TITLE "LocalCutout is installed"
-!define MUI_FINISHPAGE_TEXT "Created by plxsd.$\r$\nKeep LocalCutout running while using Photoshop.$\r$\n$\r$\nOptional Photoshop plugin: open Plugins in LocalCutout to check compatibility and save the included CCX."
+!define MUI_FINISHPAGE_TITLE "LocalCutout is ready to launch"
+!define MUI_FINISHPAGE_TEXT "Launch LocalCutout to start background preparation. Double-click its tray icon to select images.$\r$\nKeep LocalCutout running while using Photoshop.$\r$\n$\r$\nOptional Photoshop plugin: open Plugins in LocalCutout to check compatibility and save the included CCX."
 !ifdef SUPPORT_URL
 !define MUI_FINISHPAGE_LINK "Support plxsd"
 !define MUI_FINISHPAGE_LINK_LOCATION "${SUPPORT_URL}"
-!define MUI_FINISHPAGE_LINK_COLOR "2675B9"
+!define MUI_FINISHPAGE_LINK_COLOR "095BEE"
 !endif
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Launch LocalCutout"
@@ -63,6 +70,47 @@ UninstPage custom un.CleanupPage un.CleanupLeave
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
+
+ ; Clip native controls to a pill using their actual DPI-scaled bounds.
+!macro RoundedControl parent id
+  GetDlgItem $0 ${parent} ${id}
+  ${If} $0 != 0
+    System::Alloc 16
+    Pop $1
+    System::Call 'user32::GetClientRect(p r0, p r1) i.r2'
+    ${If} $2 != 0
+      System::Call '*$1(i, i, i.r2, i.r3)'
+      IntOp $2 $2 + 1
+      IntOp $3 $3 + 1
+      System::Call 'gdi32::CreateRoundRectRgn(i 0,i 0,i r2,i r3,i r3,i r3) p.r4'
+      ${If} $4 != 0
+        System::Call 'user32::SetWindowRgn(p r0,p r4,i 1) i.r2'
+        ${If} $2 == 0
+          System::Call 'gdi32::DeleteObject(p r4)'
+        ${EndIf}
+      ${EndIf}
+    ${EndIf}
+    System::Free $1
+  ${EndIf}
+!macroend
+
+Function BrandControls
+  System::Store S
+  SetCtlColors $HWNDPARENT 153B70 FFFFFF
+  !insertmacro RoundedControl $HWNDPARENT 1
+  !insertmacro RoundedControl $HWNDPARENT 2
+  !insertmacro RoundedControl $HWNDPARENT 3
+  System::Store L
+FunctionEnd
+
+Function BrandDirectory
+  System::Store S
+  FindWindow $5 "#32770" "" $HWNDPARENT
+  ${If} $5 != 0
+    !insertmacro RoundedControl $5 1001
+  ${EndIf}
+  System::Store L
+FunctionEnd
 
 !macro CheckRunning Prefix
 Function ${Prefix}CheckRunning
@@ -89,16 +137,16 @@ Function .onInit
   SetShellVarContext current
   StrCpy $ExistingDir ""
 !ifdef OFFLINE
-  StrCpy $WelcomeMessage "LocalCutout 1.8.3  /  CPU$\r$\n$\r$\nRemove backgrounds on this computer. The runtime and BiRefNet Lite are included. The default model works offline.$\r$\n$\r$\nChoose a folder on the next screen. You can add the Photoshop plugin after setup."
+  StrCpy $WelcomeMessage "LocalCutout 2.0  /  CPU$\r$\n$\r$\nRemove backgrounds on this computer. The runtime and BiRefNet Lite are included. The default model works offline.$\r$\n$\r$\nChoose a folder on the next screen. You can add the Photoshop plugin after setup."
 !else
-  StrCpy $WelcomeMessage "LocalCutout 1.8.3  /  CPU$\r$\n$\r$\nRemove backgrounds on this computer. The runtime is included. The first model download needs internet access.$\r$\n$\r$\nChoose a folder on the next screen. You can add the Photoshop plugin after setup."
+  StrCpy $WelcomeMessage "LocalCutout 2.0  /  CPU$\r$\n$\r$\nRemove backgrounds on this computer. First launch requires an internet connection (about 224 MB).$\r$\n$\r$\nChoose a folder on the next screen. You can add the Photoshop plugin after setup."
 !endif
   ReadRegStr $ExistingDir HKCU "Software\LocalCutoutGPUBeta" "InstallDir"
   ${If} $ExistingDir != ""
     IfFileExists "$ExistingDir\.localcutout-gpu-install" registered_valid registered_missing
     registered_valid:
       StrCpy $INSTDIR $ExistingDir
-      StrCpy $WelcomeMessage "Update LocalCutout in place:$\r$\n$ExistingDir$\r$\n$\r$\nYour models, history and preferences will be kept. Quit LocalCutout from the tray before continuing."
+      StrCpy $WelcomeMessage "Update LocalCutout in place:$\r$\n$ExistingDir$\r$\n$\r$\nYour local data, history and preferences will be kept. Quit LocalCutout from the tray before continuing."
       Goto registered_done
     registered_missing:
       StrCpy $ExistingDir ""
@@ -107,7 +155,7 @@ Function .onInit
   StrCpy $Legacy 0
 !ifndef UPGRADE_ONLY
   ${If} $ExistingDir == ""
-    StrCpy $INSTDIR "$LOCALAPPDATA\Programs\LocalCutoutGPUBeta"
+    StrCpy $INSTDIR "$LOCALAPPDATA\Programs\LocalCutout"
     ReadRegStr $2 HKCU "Software\LocalCutoutDesktopBeta" "InstallDir"
     ${If} $2 != ""
       IfFileExists "$2\.localcutout-desktop-install" 0 legacy_done
@@ -115,7 +163,7 @@ Function .onInit
       StrCpy $Legacy 1
       StrCpy $ExistingDir $2
       StrCpy $INSTDIR $2
-      StrCpy $WelcomeMessage "Updating LocalCutout Desktop Beta 1:$\r$\n$2$\r$\n$\r$\nYour data will be kept. The old runtime will be saved as runtime-beta1-backup."
+      StrCpy $WelcomeMessage "Updating LocalCutout:$\r$\n$2$\r$\n$\r$\nYour data will be kept. The old runtime will be saved as runtime-beta1-backup."
       legacy_done:
     ${EndIf}
   ${EndIf}
@@ -219,7 +267,8 @@ Section "LocalCutout and runtime" SEC_MAIN
     ${EndIf}
     backup_done:
   ${EndIf}
-  File /oname=LocalCutout-PS-1.8.ccx "../LocalCutout-PS-1.8.5.ccx"
+  Delete "$INSTDIR\LocalCutout-PS-1.8.ccx"
+  File /oname=LocalCutout-PS-2.0.ccx "../LocalCutout-PS-2.0.ccx"
 !ifdef OFFLINE
   File "../../BiRefNet-LICENSE.txt"
   SetOutPath "$INSTDIR\data\models-cache\models\birefnet-general-lite"
@@ -254,7 +303,7 @@ Section "LocalCutout and runtime" SEC_MAIN
 !endif
   SetOutPath "$INSTDIR"
   FileOpen $0 "$INSTDIR\.localcutout-gpu-install" w
-  FileWrite $0 "LocalCutout GPU Beta 1.8.3"
+  FileWrite $0 "LocalCutout GPU Beta 2.0"
   FileClose $0
   CreateDirectory "$INSTDIR\data"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -282,8 +331,8 @@ Section "LocalCutout and runtime" SEC_MAIN
   CreateShortcut "$SMPROGRAMS\LocalCutout\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
   Delete "$SMPROGRAMS\LocalCutout\Photoshop installation help.lnk"
   WriteRegStr HKCU "Software\LocalCutoutGPUBeta" "InstallDir" "$INSTDIR"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayName" "LocalCutout 1.8.3"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayVersion" "1.8.3"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayName" "LocalCutout 2.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayVersion" "2.0"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalCutoutGPUBeta" "DisplayIcon" "$INSTDIR\LocalCutout-glass.ico"
@@ -351,7 +400,7 @@ Section "Uninstall"
   RMDir /r "$INSTDIR\runtime"
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\__pycache__"
-  Delete "$INSTDIR\LocalCutout-PS-1.8.ccx"
+  Delete "$INSTDIR\LocalCutout-PS-2.0.ccx"
   Delete "$INSTDIR\BiRefNet-LICENSE.txt"
   Delete "$INSTDIR\Plugin-Install-Help.ps1"
   Delete "$INSTDIR\Launch.vbs"

@@ -15,7 +15,7 @@
  window.showWorkspace=()=>tab('work');
  tab('work');
 
- let current,mode='compare',scale=1;
+ let current,mode='result',scale=1;
  const modes=document.querySelectorAll('[data-mode]');
  function zoom(value){
    scale=Math.min(4,Math.max(.5,value));
@@ -63,22 +63,49 @@
  }
  $('before').onload=()=>{$('size').textContent=$('before').naturalWidth+' × '+$('before').naturalHeight};
  const film=$('results');
+ function removePending(card){
+   const i=cards.indexOf(card);
+   if(i<0||jobId||active||submitting||cards.length!==selected.length)return;
+   if(cards.length===1){clearSelection();message('');$('drop').focus();return}
+   selected.splice(i,1);
+   URL.revokeObjectURL(urls.splice(i,1)[0]);
+   cards.splice(i,1);
+   card.remove();
+   $('files').value='';
+   $('summary').textContent=t('已选择 '+selected.length+' 张图片','Selected: '+selected.length+' images');
+   message('');
+   if(current===card)select(cards[Math.min(i,cards.length-1)]);
+   if(current)current.focus({preventScroll:true});
+ }
+ function attachRemove(card){
+   if(jobId||active||!selected.length||card.querySelector('.remove-pending'))return;
+   const button=document.createElement('button');
+   button.type='button';
+   button.className='remove-pending';
+   button.textContent='×';
+   button.title=t('移除此图片','Remove image');
+   button.setAttribute('aria-label',button.title+' '+card.querySelector('strong').textContent);
+   button.onclick=e=>{e.stopPropagation();removePending(card)};
+   card.append(button);
+ }
+
  new MutationObserver(records=>{
    if(records.some(r=>r.target===film)){
      $('viewer').hidden=!cards.length;
      $('work').classList.toggle('loaded',!!cards.length);
      for(const card of cards){
        card.tabIndex=0;
-       card.setAttribute('role','button');
+       attachRemove(card);
+       card.setAttribute('role','group');
        card.title=card.querySelector('strong').textContent;
        card.onclick=e=>{if(!e.target.closest('a'))select(card)};
-       card.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();select(card)}};
+       card.onkeydown=e=>{if(e.target===card&&['Enter',' '].includes(e.key)){e.preventDefault();select(card)}};
      }
      if(!cards.length){
        current=null;
        $('before').removeAttribute('src');$('after').removeAttribute('src');
        $('current').disabled=true;
-     }else select(cards[0]);
+     }else if(!cards.includes(current))select(cards[0]);else render();
    }else render();
  }).observe(film,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','src']});
  document.addEventListener('paste',e=>{

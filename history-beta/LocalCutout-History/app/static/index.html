@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LocalCutout · Background Remover</title><link rel="stylesheet" href="/static/style.css?v=183"><script src="/static/download.js?v=183" defer></script><script src="/static/app.js?v=183" defer></script><script src="/static/language.js?v=183"></script><script src="/static/preparation.js?v=183" defer></script><script defer src="/static/workspace.js?v=183"></script><link rel="icon" href="/static/brand.png?v=183"><script defer src="/static/plugin-center.js?v=183"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LocalCutout · Background Remover</title><link rel="stylesheet" href="/static/style.css?v=185b1"><script src="/static/download.js?v=185b1" defer></script><script src="/static/app.js?v=185b1" defer></script><script src="/static/language.js?v=185b1"></script><script src="/static/preparation.js?v=185b1" defer></script><script defer src="/static/workspace.js?v=185b1"></script><link rel="icon" href="/static/brand.png?v=185b1"><script defer src="/static/plugin-center.js?v=185b1"></script><link rel="stylesheet" href="/static/studio.css?v=185b1"><script defer src="/static/studio.js?v=185b1"></script></head>
 <body>
-<header><strong class="brand"><img src="/static/brand.png?v=183" width="30" height="30" alt="">LocalCutout</strong>
+<header><strong class="brand"><img src="/static/brand.png?v=185b1" width="30" height="30" alt="">LocalCutout</strong>
 <nav><button data-tab="work">Workspace</button><button data-tab="history">History</button><button data-tab="plugins">Plugins</button></nav>
 <span class="local">●　Local only · CPU</span><button id="heart" aria-label="Support plxsd" title="Support plxsd"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M12 21 3.4 12.6C-2 6.7 5.5-1 12 5.3 18.5-1 26 6.7 20.6 12.6Z"/></svg></button><button id="locale">中文</button></header>
-<dialog id="support"><form method="dialog"><button aria-label="Close">×</button></form><h2>Thank you for your support!</h2><img id="qr" width="240" alt="WeChat support code"><p>Made with love by plxsd.</p></dialog><main><section id="preparation-banner" class="note" role="status"><strong id="preparation-text">Connecting…</strong><progress id="preparation-progress" max="100"></progress><button id="preparation-retry" class="secondary" hidden>Retry download</button></section>
+<dialog id="support"><form method="dialog"><button aria-label="Close">×</button></form><h2>Thank you for your support!</h2><img id="qr" width="240" alt="WeChat support code"><p>Made with love by plxsd.</p></dialog><main>
 <div id="work" class="workspace">
 <section class="content">
 <div id="viewer" hidden>
@@ -23,23 +23,24 @@
 <div hidden><select id="compute"><option value="cpu">CPU only</option></select></div>
 <label for="edge">Edges</label><select id="edge"><option value="clean">Clean · Smooth and decontaminate</option><option value="natural">Natural · Preserve detail</option></select><p id="edge-help">Smooth edges and reduce color fringing.</p>
 <hr><h2>Export</h2><p class="bar">Format<b>Transparent PNG</b></p><p class="bar">Dimensions<b>Original size</b></p>
+<label for="dpi">Export resolution</label><select id="dpi"><option value="source">Keep original</option><option value="72">72 DPI</option><option value="300">300 DPI</option></select>
 </div>
-<div class="controls"><div id="progress-wrap" hidden><div class="progress-top"><span id="progress-text">Getting ready</span><span id="progress-number">0%</span></div><progress id="progress" value="0" max="100"></progress><p id="device-text" class="small">Device details appear after the model loads</p><p id="phase-text" class="small" role="status">Getting ready</p><p id="timing-text" class="small">Elapsed 0 s · Estimating time left</p><p id="activity-text" class="small"></p></div>
-<div class="toolbar"><div><strong id="summary">No images selected</strong><p id="hint">Local processing. No credits or per-image fees.</p></div><button id="cancel" class="secondary" hidden>Cancel batch</button><button id="start" class="primary" disabled>Remove background <span>↗</span></button></div>
+<div class="controls"><section id="preparation-banner" class="note" hidden role="status"><strong id="preparation-text">Connecting…</strong><span id="prep-pct"></span><progress id="preparation-progress" max="100"></progress><div id="prep-meta"></div><button id="preparation-retry" class="secondary" hidden>Retry</button></section><div id="progress-wrap" hidden><div class="progress-top"><span id="progress-text">Getting ready</span><span id="progress-number">0%</span></div><progress id="progress" value="0" max="100"></progress><p id="device-text" class="small">Device details appear after the model loads</p><p id="phase-text" class="small" role="status">Getting ready</p><p id="timing-text" class="small">Elapsed 0 s · Estimating time left</p><p id="activity-text" class="small"></p></div>
+<div class="toolbar" aria-live="polite"><div><strong id="summary">No images selected</strong><p id="hint">Local processing. No credits or per-image fees.</p></div><button id="cancel" class="secondary" hidden>Cancel batch</button><button id="start" class="primary" disabled>Remove background <span>↗</span></button></div>
 <a id="download-all" class="primary disabled" aria-disabled="true">Export all · ZIP</a>
 <button id="current" disabled>Export current</button><button id="clear" disabled>Clear workspace</button></div></aside></div>
 <section class="history-panel" id="history" hidden><div class="results-bar"><div><div class="step">Local history</div><p id="history-summary" class="small">Loading…</p></div><button id="history-refresh" class="secondary">Refresh</button></div><p class="small">Originals and results stay in the installation folder until you delete them. Reopen or download past batches here.</p><div id="history-list"></div><div class="actions"><button id="history-prev" class="secondary">Previous</button><span id="history-page"></span><button id="history-next" class="secondary">Next</button></div></section>
 <section id="plugins" hidden>
-<div class="bar"><span class="ps">Ps</span><div><h1>Photoshop</h1><span id="versions">Included 1.8.5 · Windows x64</span></div><button id="check">Check again</button></div>
-<div id="release-info"><b id="headline">New: refreshed blue icon and a heart button for support.</b><p id="online" role="status"></p></div>
+<div class="bar"><span class="ps">Ps</span><div><h1>Photoshop</h1><span id="versions">Included 2.0 · Windows x64</span></div><button id="check">Check again</button></div>
+<div id="release-info"><b id="headline">New: smart white-background cutout and a visible AI switch.</b><p id="online" role="status"></p></div>
 <div class="actions"><button class="primary" id="install">Install Photoshop plugin</button><button id="refresh">Check for updates</button>
 <details id="more"><summary aria-label="More">•••</summary><div><a id="package" href="/api/plugins/photoshop/package" download>Save bundled CCX</a><button id="copy">Copy report</button></div></details></div>
 <p id="launch-note" role="status"></p><h2>Installation checks</h2><div id="report" role="status"></div>
 <h2>Installation</h2>
 <p>1. Click Install or Update and confirm in Creative Cloud. If needed, save the bundled CCX from ••• and double-click it.</p>
-<p>2. In Photoshop → Plugins, open LocalCutout. Copy the pairing code from the tray menu and connect.</p>
+<p>2. In Photoshop → Plugins, open LocalCutout. The panel connects automatically when Photoshop can be verified. The tray pairing code remains available.</p>
 <p>3. Check again here for recent contact. Passing the version check does not confirm Adobe installation.</p>
 <p>Problems? Open Photoshop and Creative Cloud, then check again. If needed, copy the report and include the Adobe error.</p></section>
-</main><footer><a href="/api/diagnostics" download>Export logs</a><span>LocalCutout 1.8.3 · by plxsd</span></footer>
+</main><footer><a href="/api/diagnostics" download>Export logs</a><span>LocalCutout 2.0 · by plxsd</span></footer>
 <template id="card-template"><article class="card"><div class="card-title"><strong></strong><span class="badge">Waiting</span></div><div class="pair"><div class="preview original"><img alt="Original"><span>Original</span></div><div class="preview output checker"><img alt="Cutout preview" hidden><div class="placeholder">Waiting</div><span>Result</span></div></div><p class="metrics small"></p><p class="error" hidden></p><a class="single disabled" aria-disabled="true">Save PNG ↓</a></article></template>
 </body></html>
