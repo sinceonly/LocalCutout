@@ -44,13 +44,14 @@ def test_legacy_auto_never_runs_gpu_and_reuses_cpu(tmp_path,monkeypatch):
         return Image.new('L',image.size,128)
     monkeypatch.setitem(sys.modules,'onnxruntime',SimpleNamespace())
     monkeypatch.setitem(sys.modules,'rembg',SimpleNamespace(new_session=None,remove=remove))
-    monkeypatch.setattr(engine,'_sessions',{('birefnet-general','auto'):(gpu,'DirectML','test')})
+    monkeypatch.setattr(engine,'_sessions',{('birefnet-general-lite','auto'):(gpu,'DirectML','test')})
     monkeypatch.setattr(engine,'create_session',lambda model,mode,*a:(cpu,'CPU','compat'))
-    engine.infer_local(src,dst,'birefnet-general',events.append)
-    engine.infer_local(src,dst,'birefnet-general',events.append)
+    engine.infer_local(src,dst,'birefnet-general-lite',events.append)
+    engine.infer_local(src,dst,'birefnet-general-lite',events.append)
     assert calls==[cpu,cpu]
     timing=[e['stage_seconds'] for e in events if isinstance(e,dict) and 'stage_seconds' in e]
     assert len(timing)==2
     assert all(v>=0 for t in timing for v in t.values())
     assert Image.open(dst).getpixel((0,0))==(200,100,50,128)
     assert any(isinstance(e,dict) and e.get('backend')=='CPU' for e in events)
+

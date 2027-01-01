@@ -11,7 +11,7 @@
  const work=$('work'),panel=work.querySelector('aside'),settings=panel.querySelector('.settings');
  const files=$('results'),controls=panel.querySelector('.controls');
  const info=node('div','file-info'),add=node('button','import',t('⊞  导入 / 粘贴','⊞  Import / Paste'));
- add.title=t('点击选择图片，也可以按 Ctrl+V 粘贴','Choose files or paste with Ctrl+V');
+ add.title=t('点击选择图片，也可以按 Ctrl+V 粘贴','Choose files or paste with Ctrl+V').replace('Ctrl+V',navigator.platform.startsWith('Mac')?'⌘V':'Ctrl+V');
  add.onclick=()=>$('drop').click();
  info.append($('filename'),$('size'),add);
  document.querySelector('nav').after(info);
@@ -54,7 +54,7 @@
  const ai=settings.querySelector('h2');
  ai.textContent=t('AI 抠图设置','AI cutout');
  ai.append($('status'));
- settings.querySelector('label[for=model]').textContent=t('识别模型','Model');
+ settings.querySelector('label[for=model]').textContent=t('识别模型 · 免费版','Model · Free');
  const edge=node('details','edge');
  $('edge').before(edge);
  edge.append(node('summary','',t('边缘优化选项','Edge refinement')),settings.querySelector('label[for=edge]'),$('edge'),$('edge-help'));
@@ -85,7 +85,7 @@
  controls.replaceChildren($('current'),zip);
  const local=document.querySelector('.local');
  function engine(){
-   local.textContent=$('preparation-banner').hidden?t('本地 AI 就绪','Local AI ready'):t('本机处理 · CPU','Local · CPU');
+   local.textContent=$('preparation-banner').hidden?t('本机引擎已连接','Engine connected'):t('本机处理 · CPU','Local · CPU');
  }
  new MutationObserver(engine).observe($('preparation-banner'),{attributes:true,attributeFilter:['hidden']});engine();
  function refresh(){
@@ -112,3 +112,39 @@
  image.addEventListener('load',fit);
  new ResizeObserver(fit).observe(viewer);
 })();
+
+// Keep the existing local ZIP endpoint accessible above the fold.
+(() => {
+ const zh=document.documentElement.lang==='zh-CN';
+ const label=zh?'导出错误日志':'Export logs';
+ function link(className){
+   const a=document.createElement('a');
+   a.href='/api/diagnostics';
+   a.download='LocalCutout-logs.zip';
+   a.className=className;
+   a.textContent=label;
+   a.title=zh?'下载本机诊断 ZIP，分享前请检查文件路径':'Download local diagnostics. Review paths before sharing.';
+   return a;
+ }
+ const style=document.createElement('style');
+ style.textContent=`
+ .lc-logs,.lc-failure a{font-size:13px;color:var(--blue);font-weight:500;white-space:nowrap;text-decoration:none}
+ .lc-logs{order:1;border-radius:24px;border:1px solid var(--rule);padding:6px 11px}
+ .lc-logs:hover,.lc-logs:focus-visible{background:var(--soft);border-color:var(--blue)}
+ .lc-failure{display:none}
+ #work:has(#results .badge.failed) .lc-failure{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;margin:8px 0;padding:8px 10px;background:#fff4ea;color:#88370f;font-size:13px;border-radius:12px}
+ .lc-failure a{text-decoration:underline;text-underline-offset:3px}
+ @media(max-width:1340px){header{gap:7px}header #size{display:none}header #filename{max-width:11vw}}
+ @media(max-width:1170px){header .local{display:none}header .lc-logs{margin-left:auto}header #locale{margin-left:0}}
+ @media(max-width:980px){header .file-info{display:none}}
+ @media(max-width:530px){header .lc-logs{font-size:12px;padding:5px 7px}header .brand{font-size:16px;padding-right:0}header{gap:5px}}
+ `;
+ document.head.append(style);
+ document.getElementById('locale').before(link('lc-logs'));
+ const notice=document.createElement('div');
+ notice.className='lc-failure';
+ notice.setAttribute('role','status');
+ notice.append(zh?'有图片处理失败':'Processing failed',link('lc-error-export'));
+ document.getElementById('cancel').after(notice);
+})();
+

@@ -112,7 +112,7 @@ def test_export_filename_and_preview_response_are_distinct(tmp_path):
     from test_jobs import wait
     store=JobStore(tmp_path,cutout)
     with TestClient(create_app(store),base_url='http://localhost') as c:
-        jid=store.submit([('参考.png',photo())],'birefnet-general');wait(store,jid)
+        jid=store.submit([('参考.png',photo())],'birefnet-general-lite');wait(store,jid)
         preview=c.get(f'/api/jobs/{jid}/result/0')
         assert preview.headers['content-disposition'].startswith('inline')
         saved=c.get(f'/api/jobs/{jid}/result/0?download=1')
@@ -120,3 +120,4 @@ def test_export_filename_and_preview_response_are_distinct(tmp_path):
         assert '参考_cutout.png' in unquote(saved.headers['content-disposition'])
         assert saved.headers['content-disposition'].startswith('attachment')
         assert saved.headers['cache-control']=='no-store'
+

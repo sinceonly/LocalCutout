@@ -21,7 +21,7 @@ def test_health_tracks_active_jobs_and_downloads(tmp_path):
     store=JobStore(tmp_path,process)
     with TestClient(create_app(store),base_url='http://localhost') as client:
         assert client.get('/api/health').json().get('active_batches')==0
-        jid=store.submit([('x.png',png())],'birefnet-general')
+        jid=store.submit([('x.png',png())],'birefnet-general-lite')
         assert entered.wait(2)
         try:
             assert client.get('/api/health').json()['active_batches']==1
@@ -107,3 +107,4 @@ def test_legacy_auto_request_is_stored_as_cpu(tmp_path):
         result=c.post('/api/jobs',data={'compute':'auto'},files={'files':('x.png',png(),'image/png')})
         assert result.status_code==200
         assert c.get('/api/jobs/'+result.json()['id']).json()['compute']=='cpu'
+

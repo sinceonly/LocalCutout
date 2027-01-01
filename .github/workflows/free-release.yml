@@ -1,0 +1,85 @@
+name: Publish LocalCutout 2.0 Free
+on:
+  push:
+    branches: [release/free-2.0]
+    paths: ['.github/workflows/free-release.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify Lite-only source and Photoshop panel
+        run: |
+          set -eu
+          python3 package_panel.py
+          node test-panel.cjs
+          node test-panel-connect.cjs
+          cd history-beta/LocalCutout-History
+          python3 -m compileall -q app
+          grep -Fx "MODELS = {'birefnet-general-lite'}" app/engine.py
+          test ! -e app/model_manager.py
+          for file in app/static/*.js; do node --check "$file"; done
+      - name: Restore the checksummed Windows runtime from 2.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y nsis p7zip-full
+          gh release download v2.0 -p 'LocalCutout-2.0-Windows-x64-Setup.zip' -D /tmp/previous
+          cd /tmp/previous
+          echo "6dd8304a294e766b81d5e01f8fddbe174eca50e26bd99fff9ca88a0831175f20  LocalCutout-2.0-Windows-x64-Setup.zip" | sha256sum -c -
+          unzip -q '*.zip'
+          exe=$(find . -name '*Setup.exe' -print -quit)
+          7z x "$exe" 'runtime/*' -oextracted > /dev/null
+          test -f extracted/runtime/python.exe
+          mv extracted/runtime "$GITHUB_WORKSPACE/history-beta/LocalCutout-History/"
+      - name: Compile and check both installers
+        run: |
+          set -eu
+          mkdir -p deliverables dist
+          makensis -V2 -DUPGRADE_ONLY installer/localcutout-upgrade.nsi
+          makensis -V2 installer/localcutout-upgrade.nsi
+          for type in Setup Update; do
+            name=LocalCutout-2.0-Windows-x64-$type
+            7z x "deliverables/$name.exe" -o"/tmp/check-$type" > /dev/null
+            diff -r -x __pycache__ -x '*.pyc' history-beta/LocalCutout-History/app "/tmp/check-$type/app"
+            cmp LocalCutout-PS-2.0.ccx "/tmp/check-$type/LocalCutout-PS-2.0.ccx"
+            zip -0j "dist/$name.zip" "deliverables/$name.exe" README.md
+          done
+          diff -qr history-beta/LocalCutout-History/runtime /tmp/check-Setup/runtime
+          test ! -e /tmp/check-Update/runtime
+          cp LocalCutout-PS-2.0.ccx dist/
+          git archive --format=zip -o dist/LocalCutout-2.0-Source.zip HEAD
+          cd dist
+          sha256sum *.zip *.ccx > LocalCutout-2.0-SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-free
+          path: dist/
+          compression-level: 0
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-free
+          path: dist
+      - name: Publish the verified free edition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          (cd dist && sha256sum -c LocalCutout-2.0-SHA256.txt)
+          gh release create v2.0-free dist/* --target "$GITHUB_SHA" --title 'LocalCutout 2.0 · Free' --notes-file RELEASE.md --latest

@@ -15,7 +15,7 @@ def photo(size=(12, 8), fmt='PNG'):
 
 
 def cutout(source, target, model):
-    assert model in ('birefnet-general', 'birefnet-portrait', 'isnet-anime', 'birefnet-general-lite')
+    assert model == 'birefnet-general-lite'
     with Image.open(source) as im:
         result = im.convert('RGBA')
         result.putpixel((0, 0), (0, 0, 0, 0))
@@ -33,7 +33,7 @@ def wait(store, jid):
 
 def test_batch_outputs_unique_names_transparency_and_zip(tmp_path):
     store = JobStore(tmp_path, cutout)
-    jid = store.submit([('素材.jpg', photo()), ('素材.png', photo()), ('../素材.png', photo()), ('bad.jpg', b'bad')], 'birefnet-general')
+    jid = store.submit([('素材.jpg', photo()), ('素材.png', photo()), ('../素材.png', photo()), ('bad.jpg', b'bad')], 'birefnet-general-lite')
     s = wait(store, jid)
     assert s['completed'] == 4
     assert [x['state'] for x in s['items']] == ['done', 'done', 'done', 'failed']
@@ -54,7 +54,7 @@ def test_batch_outputs_unique_names_transparency_and_zip(tmp_path):
     store.shutdown()
 
 
-@pytest.mark.parametrize('files,model', [([], 'birefnet-general'), ([('a.png',photo())]*51,'birefnet-general'), ([('a.png',b'x'*(20*1024*1024+1))],'birefnet-general'), ([('a.png',photo())],'cloud'), ([('a.gif',photo())],'birefnet-general')])
+@pytest.mark.parametrize('files,model', [([], 'birefnet-general-lite'), ([('a.png',photo())]*51,'birefnet-general-lite'), ([('a.png',b'x'*(20*1024*1024+1))],'birefnet-general-lite'), ([('a.png',photo())],'cloud'), ([('a.gif',photo())],'birefnet-general-lite')])
 def test_reject_invalid_batch(tmp_path, files, model):
     store = JobStore(tmp_path, cutout)
     with pytest.raises(ValueError):
@@ -66,7 +66,7 @@ def test_large_pixels_fail_without_running_model(tmp_path):
     def never(*args):
         raise AssertionError('oversized image reached model')
     store = JobStore(tmp_path, never)
-    jid = store.submit([('huge.png', photo((5001,5000)))], 'birefnet-general')
+    jid = store.submit([('huge.png', photo((5001,5000)))], 'birefnet-general-lite')
     s = wait(store, jid)
     assert s['items'][0]['state'] == 'failed'
     assert '25 MP' in s['items'][0]['error']
@@ -80,16 +80,16 @@ def test_serial_processing_capacity_and_active_cleanup(tmp_path):
         assert release.wait(3)
         cutout(source,target,model)
     store = JobStore(tmp_path, blocking)
-    first = store.submit([('1.png',photo())], 'birefnet-general')
+    first = store.submit([('1.png',photo())], 'birefnet-general-lite')
     assert entered.wait(1)
-    second = store.submit([('2.png',photo())], 'birefnet-general')
-    third = store.submit([('3.png',photo())], 'birefnet-general')
+    second = store.submit([('2.png',photo())], 'birefnet-general-lite')
+    third = store.submit([('3.png',photo())], 'birefnet-general-lite')
     assert store.status(second)['state'] == 'queued'
     assert not store.clear(first)
     store.cleanup(0)
     assert store.status(first)['state'] == 'running'
     with pytest.raises(ValueError):
-        store.submit([('4.png',photo())], 'birefnet-general')
+        store.submit([('4.png',photo())], 'birefnet-general-lite')
     release.set()
     for jid in (first,second,third):
         assert wait(store,jid)['items'][0]['state'] == 'done'
@@ -100,14 +100,15 @@ def test_serial_processing_capacity_and_active_cleanup(tmp_path):
 
 
 def test_model_failure_does_not_poison_later_job(tmp_path):
+    attempts = iter([False, True])
     def processor(source,target,model):
-        if model == 'birefnet-portrait':
+        if not next(attempts):
             raise RuntimeError('network failed')
         cutout(source,target,model)
     store = JobStore(tmp_path, processor)
-    jid = store.submit([('x.png',photo())], 'birefnet-portrait')
+    jid = store.submit([('x.png',photo())], 'birefnet-general-lite')
     assert wait(store,jid)['items'][0]['state'] == 'failed'
-    jid = store.submit([('x.png',photo())], 'birefnet-general')
+    jid = store.submit([('x.png',photo())], 'birefnet-general-lite')
     assert wait(store,jid)['items'][0]['state'] == 'done'
     store.shutdown()
 
@@ -130,9 +131,9 @@ def test_shutdown_cancels_queued_batches(tmp_path):
         release.wait(3)
         cutout(source,target,model)
     store=JobStore(tmp_path,blocking)
-    store.submit([('first.png',photo())],'birefnet-general')
+    store.submit([('first.png',photo())],'birefnet-general-lite')
     assert entered.wait(1)
-    store.submit([('queued.png',photo())],'birefnet-general')
+    store.submit([('queued.png',photo())],'birefnet-general-lite')
     try:
         store.shutdown(cancel_processor=release.set)
     finally:

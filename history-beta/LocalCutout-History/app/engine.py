@@ -12,7 +12,7 @@ from PIL import Image, ImageOps
 from .edges import EDGE_MODES, compose_cutout
 from .acceleration import COMPUTE_MODES, create_session
 
-MODELS = {'birefnet-general', 'birefnet-portrait', 'isnet-anime', 'birefnet-general-lite'}
+MODELS = {'birefnet-general-lite'}
 MAX_PIXELS = 25_000_000
 _sessions = {}
 _worker_process = None

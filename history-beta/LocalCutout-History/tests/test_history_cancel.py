@@ -12,9 +12,9 @@ def test_cancel_running_preserves_completed_and_later_queue(tmp_path):
             raise RuntimeError('worker stopped')
         cutout(src,dst,model)
     store=JobStore(tmp_path,process,cancel_processor=release.set)
-    jid=store.submit([('one.png',photo()),('two.png',photo()),('three.png',photo())],'birefnet-general')
+    jid=store.submit([('one.png',photo()),('two.png',photo()),('three.png',photo())],'birefnet-general-lite')
     assert entered.wait(2)
-    later=store.submit([('later.png',photo())],'birefnet-general')
+    later=store.submit([('later.png',photo())],'birefnet-general-lite')
     assert store.cancel(jid)
     state=wait(store,jid)
     assert state['cancelled']
@@ -29,8 +29,8 @@ def test_cancel_queued_does_not_stop_running(tmp_path):
     entered,release=threading.Event(),threading.Event();stops=[]
     def process(src,dst,model):entered.set();release.wait(3);cutout(src,dst,model)
     store=JobStore(tmp_path,process,cancel_processor=lambda:stops.append(1))
-    first=store.submit([('first.png',photo())],'birefnet-general');assert entered.wait(1)
-    queued=store.submit([('queued.png',photo())],'birefnet-general')
+    first=store.submit([('first.png',photo())],'birefnet-general-lite');assert entered.wait(1)
+    queued=store.submit([('queued.png',photo())],'birefnet-general-lite')
     try:
         assert store.cancel(queued)
         assert store.status(queued)['state']=='done'
@@ -42,7 +42,7 @@ def test_cancel_queued_does_not_stop_running(tmp_path):
 
 def test_persistent_history_recovers_result_and_original_after_restart(tmp_path):
     store=JobStore(tmp_path,cutout,persistent=True)
-    jid=store.submit([('素材.png',photo())],'birefnet-general');wait(store,jid)
+    jid=store.submit([('素材.png',photo())],'birefnet-general-lite');wait(store,jid)
     store.shutdown()
     recovered=JobStore(tmp_path,cutout,persistent=True)
     try:
@@ -60,7 +60,7 @@ def test_persistent_history_recovers_result_and_original_after_restart(tmp_path)
 
 def test_interrupted_history_marks_unfinished_cancelled(tmp_path):
     store=JobStore(tmp_path,cutout,persistent=True)
-    jid=store.submit([('x.png',photo())],'birefnet-general');wait(store,jid);store.shutdown()
+    jid=store.submit([('x.png',photo())],'birefnet-general-lite');wait(store,jid);store.shutdown()
     p=tmp_path/jid/'job.json';meta=json.loads(p.read_text());meta['state']='running';meta['items'][0]['state']='running';p.write_text(json.dumps(meta))
     recovered=JobStore(tmp_path,cutout,persistent=True)
     assert recovered.status(jid)['cancelled']
@@ -77,7 +77,7 @@ def test_metadata_write_failure_does_not_leave_batch_running(tmp_path,monkeypatc
         if any(i['state']=='done' for i in job['items']):raise OSError('disk full')
         original(root,job)
     monkeypatch.setattr(jobs,'save_job',fail_done)
-    jid=store.submit([('x.png',photo())],'birefnet-general')
+    jid=store.submit([('x.png',photo())],'birefnet-general-lite')
     state=wait(store,jid)
     assert state['items'][0]['state']=='done'
     assert 'history_error' in state
@@ -91,7 +91,7 @@ def test_cancel_route_history_and_lease_protected_delete(tmp_path):
     def process(src,dst,model):entered.set();release.wait(3);raise RuntimeError('stopped')
     store=JobStore(tmp_path,process,persistent=True,cancel_processor=release.set)
     with TestClient(create_app(store),base_url='http://localhost') as c:
-        jid=store.submit([('x.png',photo())],'birefnet-general');assert entered.wait(1)
+        jid=store.submit([('x.png',photo())],'birefnet-general-lite');assert entered.wait(1)
         assert c.post(f'/api/jobs/{jid}/cancel',headers={'origin':'https://other.test'}).status_code==403
         assert c.post(f'/api/jobs/{jid}/cancel').status_code==200
         assert wait(store,jid)['cancelled']
@@ -122,13 +122,13 @@ def test_cancel_between_validation_and_worker_start_never_spawns(monkeypatch,tmp
     def forbidden(*args,**kwargs):raise AssertionError('cancelled work spawned a process')
     monkeypatch.setattr(engine.subprocess,'Popen',forbidden)
     with pytest.raises(RuntimeError,match='cancelled'):
-        engine.remove_image(tmp_path/'source',tmp_path/'target','birefnet-general',cancel_event=event)
+        engine.remove_image(tmp_path/'source',tmp_path/'target','birefnet-general-lite',cancel_event=event)
 
 
 def test_failed_zip_creation_never_cached_and_can_retry(tmp_path,monkeypatch):
     import pytest,zipfile
     store=JobStore(tmp_path,cutout,persistent=True)
-    jid=store.submit([('x.png',photo())],'birefnet-general');wait(store,jid)
+    jid=store.submit([('x.png',photo())],'birefnet-general-lite');wait(store,jid)
     original=zipfile.ZipFile.write
     def disk_full(*a,**kw):raise OSError('disk full')
     monkeypatch.setattr(zipfile.ZipFile,'write',disk_full)
@@ -137,3 +137,4 @@ def test_failed_zip_creation_never_cached_and_can_retry(tmp_path,monkeypatch):
     monkeypatch.setattr(zipfile.ZipFile,'write',original)
     with zipfile.ZipFile(store.zip_path(jid)) as z:assert z.namelist()==['x.png']
     store.shutdown()
+

@@ -19,7 +19,7 @@
 <div id="save-status" role="status" aria-live="polite" hidden></div><div id="message" role="status" aria-live="polite" hidden></div>
 </section>
 <aside><div class="settings"><h2>Processing</h2>
-<label for="model">Model</label><select id="model"><option value="birefnet-general">General · BiRefNet</option><option value="birefnet-portrait">Portrait · BiRefNet</option><option value="isnet-anime">Illustration · ISNet Anime</option><option value="birefnet-general-lite" selected>Lite · BiRefNet (default)</option></select><p id="model-help">Download models once, then reuse them locally.</p>
+<label for="model">Model</label><select id="model" hidden><option value="birefnet-general-lite" selected>BiRefNet Lite</option></select><div class="bar"><strong>BiRefNet Lite</strong><span>CPU</span></div><p id="model-help">Download models once, then reuse them locally.</p>
 <div hidden><select id="compute"><option value="cpu">CPU only</option></select></div>
 <label for="edge">Edges</label><select id="edge"><option value="clean">Clean · Smooth and decontaminate</option><option value="natural">Natural · Preserve detail</option></select><p id="edge-help">Smooth edges and reduce color fringing.</p>
 <hr><h2>Export</h2><p class="bar">Format<b>Transparent PNG</b></p><p class="bar">Dimensions<b>Original size</b></p>

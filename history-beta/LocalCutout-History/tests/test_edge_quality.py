@@ -38,9 +38,10 @@ def test_clean_mode_preserves_existing_source_transparency():
 def test_edge_setting_is_saved_and_validated(tmp_path):
     store=JobStore(tmp_path, cutout)
     try:
-        jid=store.submit([('a.png',photo())], 'birefnet-general', edge='clean')
+        jid=store.submit([('a.png',photo())], 'birefnet-general-lite', edge='clean')
         assert wait(store,jid)['edge'] == 'clean'
         with pytest.raises(ValueError):
-            store.submit([('a.png',photo())], 'birefnet-general', edge='invalid')
+            store.submit([('a.png',photo())], 'birefnet-general-lite', edge='invalid')
     finally:
         store.shutdown()
+

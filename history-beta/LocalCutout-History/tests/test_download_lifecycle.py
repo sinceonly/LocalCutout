@@ -8,7 +8,7 @@ from test_jobs import photo,cutout,wait
 @pytest.mark.parametrize('kind',['result','zip','original'])
 def test_clear_and_expiry_preserve_pending_download(tmp_path,kind):
     store=JobStore(tmp_path,cutout)
-    jid=store.submit([('image.png',photo())],'birefnet-general')
+    jid=store.submit([('image.png',photo())],'birefnet-general-lite')
     wait(store,jid)
     response=LeasedFileResponse(store,jid,kind,0)
     assert not store.clear(jid)
@@ -22,3 +22,4 @@ def test_clear_and_expiry_preserve_pending_download(tmp_path,kind):
     assert sum(len(m.get('body',b'')) for m in messages)>0
     assert store.clear(jid)
     store.shutdown()
+

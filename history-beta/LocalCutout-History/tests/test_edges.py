@@ -18,8 +18,8 @@ def test_soft_edges_keep_rgb_without_double_darkening(tmp_path, monkeypatch):
         return Image.composite(image, Image.new('RGBA', image.size, 0), mask)
     monkeypatch.setitem(sys.modules, 'onnxruntime', SimpleNamespace())
     monkeypatch.setitem(sys.modules, 'rembg', SimpleNamespace(new_session=None, remove=remove))
-    monkeypatch.setattr(engine, '_sessions', {('birefnet-general','cpu'):(object(),'CPU','test cache')})
-    engine.infer_local(source, target, 'birefnet-general')
+    monkeypatch.setattr(engine, '_sessions', {('birefnet-general-lite','cpu'):(object(),'CPU','test cache')})
+    engine.infer_local(source, target, 'birefnet-general-lite')
     with Image.open(target) as result:
         assert result.size == (3, 1)
         assert result.getpixel((0, 0)) == (220, 210, 200, 255)
@@ -40,7 +40,8 @@ def test_original_transparency_is_preserved(tmp_path, monkeypatch):
         return Image.composite(image, Image.new('RGBA', image.size, 0), mask)
     monkeypatch.setitem(sys.modules, 'onnxruntime', SimpleNamespace())
     monkeypatch.setitem(sys.modules, 'rembg', SimpleNamespace(new_session=None, remove=remove))
-    monkeypatch.setattr(engine, '_sessions', {('birefnet-general','cpu'):(object(),'CPU','test cache')})
-    engine.infer_local(source, target, 'birefnet-general')
+    monkeypatch.setattr(engine, '_sessions', {('birefnet-general-lite','cpu'):(object(),'CPU','test cache')})
+    engine.infer_local(source, target, 'birefnet-general-lite')
     with Image.open(target) as result:
         assert result.getpixel((0, 0)) == (200, 150, 100, 64)
+

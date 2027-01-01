@@ -24,7 +24,7 @@ def test_http_batch_downloads_and_clear(tmp_path):
     with TestClient(create_app(store), base_url="http://localhost") as client:
         assert client.get('/api/health').json()['app']=='local-cutout'
         assert client.get('/').status_code==200
-        result = client.post('/api/jobs', data={'model':'birefnet-general'}, files=[('files',('产品.jpg',photo(),'image/jpeg')),('files',('坏图.png',b'bad','image/png'))])
+        result = client.post('/api/jobs', data={'model':'birefnet-general-lite'}, files=[('files',('产品.jpg',photo(),'image/jpeg')),('files',('坏图.png',b'bad','image/png'))])
         assert result.status_code==200, result.text
         jid = result.json()['id']
         s = finished(client,jid)
@@ -136,7 +136,7 @@ def test_inflight_uploads_are_admitted_before_reading_body(tmp_path):
 
 def test_edge_mode_roundtrip_and_invalid_mode(tmp_path):
     with TestClient(create_app(JobStore(tmp_path,cutout)), base_url='http://localhost') as client:
-        result=client.post('/api/jobs',data={'model':'birefnet-general','edge':'clean'},files={'files':('a.png',photo())})
+        result=client.post('/api/jobs',data={'model':'birefnet-general-lite','edge':'clean'},files={'files':('a.png',photo())})
         assert result.status_code==200
         assert finished(client,result.json()['id'])['edge']=='clean'
         bad=client.post('/api/jobs',data={'edge':'unknown'},files={'files':('a.png',photo())})
@@ -175,3 +175,9 @@ def test_delete_during_preview_respects_downloads(tmp_path,monkeypatch):
             assert thumb.result().status_code==200
             assert delete.result().status_code==200
             assert client.get(path).status_code==404
+
+def test_free_rejects_other_models(tmp_path):
+    with TestClient(create_app(JobStore(tmp_path,cutout)),base_url='http://localhost') as c:
+        for name in ['birefnet-general','birefnet-portrait','isnet-anime']:
+            assert c.post('/api/jobs',data={'model':name},files={'files':('x.png',photo())}).status_code==422
+        assert c.get('/api/models').status_code==404

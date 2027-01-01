@@ -30,7 +30,7 @@ def test_running_time_and_eta_available_after_success(tmp_path):
             assert release.wait(3)
         cutout(source, target, model)
     store = JobStore(tmp_path, processor)
-    jid = store.submit([('first.png',photo()), ('second.png',photo())], 'birefnet-general')
+    jid = store.submit([('first.png',photo()), ('second.png',photo())], 'birefnet-general-lite')
     try:
         assert entered.wait(2)
         status = store.status(jid)
@@ -46,3 +46,4 @@ def test_running_time_and_eta_available_after_success(tmp_path):
     status = store.status(jid)
     assert status['eta_seconds'] == 0
     assert status['phase'] == 'done'
+

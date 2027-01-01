@@ -19,7 +19,7 @@
 <div id="save-status" role="status" aria-live="polite" hidden></div><div id="message" role="status" aria-live="polite" hidden></div>
 </section>
 <aside><div class="settings"><h2>处理设置</h2>
-<label for="model">抠图模型</label><select id="model"><option value="birefnet-general">通用 · BiRefNet（细节对比）</option><option value="birefnet-portrait">人像 · BiRefNet Portrait</option><option value="isnet-anime">动漫插画 · ISNet Anime</option><option value="birefnet-general-lite" selected>轻量 · BiRefNet Lite</option></select><p id="model-help">首次使用需联网下载模型，之后可在本机复用。</p>
+<label for="model">抠图模型</label><select id="model" hidden><option value="birefnet-general-lite" selected>BiRefNet Lite</option></select><div class="bar"><strong>BiRefNet Lite</strong><span>CPU</span></div><p id="model-help">首次自动下载 Lite，约 224 MB。</p>
 <div hidden><select id="compute"><option value="cpu">CPU</option></select></div>
 <label for="edge">边缘处理</label><select id="edge"><option value="clean">清晰边缘 · 抗锯齿与去杂色</option><option value="natural">自然边缘 · 保留模型细节</option></select><p id="edge-help">轻微平滑边缘并去除杂色。</p>
 <hr><h2>导出设置</h2><p class="bar">格式<b>透明 PNG</b></p><p class="bar">尺寸<b>原图尺寸</b></p>

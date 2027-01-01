@@ -187,7 +187,7 @@ def create_app(store: JobStore | None = None) -> FastAPI:
                 if not incoming or len(incoming)>50 or not all(isinstance(x,UploadFile) for x in incoming):
                     raise HTTPException(422,'Select 1–50 images.')
                 model = form.get('model','birefnet-general-lite')
-                if not isinstance(model,str):
+                if model != 'birefnet-general-lite':
                     raise HTTPException(422,'Invalid model')
                 edge = form.get('edge','natural')
                 if not isinstance(edge,str):
