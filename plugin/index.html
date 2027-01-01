@@ -59,6 +59,12 @@ body,#head,#panel-content{background-color:#f6f9ff}
 #note{font-size:11px;margin:3px 0 7px}
 #settings{font-size:12px;height:29px;margin:0}
 #log{max-height:86px}
+#feedback{color:#0759bf;background-color:#ebf3ff;font-size:11px;height:26px;margin:3px 0}
+#fb-box{display:none;flex-direction:column;padding:7px;background-color:white;border-radius:10px}
+#fb-box span,#fb-tip{font-size:11px;color:#24405f}
+#fb-box sp-textfield{width:100%;font-size:11px}
+#fb-mail,#fb-close{font-size:11px;height:27px}
+#fb-close{background-color:#edf3ff;color:#165dbd}
 </style></head><body>
 <div id="head"><img src="brand.png" alt=""><span id="title">LocalCutout</span><div id="gear" class="control" role="button" tabindex="0">⚙</div></div>
 <div id="panel-content"><div id="panel-inner">
@@ -72,6 +78,12 @@ body,#head,#panel-content{background-color:#f6f9ff}
 <div id="stop" class="control" role="button" tabindex="0">Cancel</div>
 <div id="connect"></div><div id="log"></div>
 <div id="note"></div>
+<div id="feedback" class="control" role="button" tabindex="0">Feedback</div>
+<div id="fb-box">
+<span id="fb-to">Email</span><sp-textfield id="fb-address" readonly value="kristenstella688@gmail.com"></sp-textfield>
+<span id="fb-subject">Subject</span><sp-textfield readonly value="Local cutout问题反馈"></sp-textfield>
+<div class="control" role="button" tabindex="0" id="fb-mail">Open email draft</div>
+<p id="fb-tip"></p><div class="control" role="button" tabindex="0" id="fb-close">Close</div></div>
 <div class="control" role="button" tabindex="0" id="settings"></div>
 <div id="extras"><div id="foot" class="row"><div id="lang" class="control" role="button" tabindex="0">中文</div><div class="control" role="button" tabindex="0" id="support" title="Support plxsd / 打赏">♡</div><span id="version">2.0</span></div></div>
 </div></div>

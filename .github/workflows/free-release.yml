@@ -1,7 +1,7 @@
-name: Publish LocalCutout 2.0 Free
+name: Publish LocalCutout 2.0 Windows
 on:
   push:
-    branches: [release/free-2.0]
+    branches: [release/windows-feedback]
     paths: ['.github/workflows/free-release.yml']
 permissions:
   contents: read
@@ -19,6 +19,7 @@ jobs:
           python3 package_panel.py
           node test-panel.cjs
           node test-panel-connect.cjs
+          node test-feedback.cjs
           cd history-beta/LocalCutout-History
           python3 -m compileall -q app
           grep -Fx "MODELS = {'birefnet-general-lite'}" app/engine.py
@@ -29,7 +30,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          sudo apt-get update -qq
+          sudo apt-get update -qq -o Acquire::Retries=1
           sudo apt-get install -y nsis p7zip-full
           gh release download v2.0 -p 'LocalCutout-2.0-Windows-x64-Setup.zip' -D /tmp/previous
           cd /tmp/previous
@@ -60,7 +61,7 @@ jobs:
           sha256sum *.zip *.ccx > LocalCutout-2.0-SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: verified-free
+          name: verified-windows
           path: dist/
           compression-level: 0
   publish:
@@ -74,12 +75,12 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: verified-free
+          name: verified-windows
           path: dist
-      - name: Publish the verified free edition
+      - name: Publish the verified Windows build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           (cd dist && sha256sum -c LocalCutout-2.0-SHA256.txt)
-          gh release create v2.0-free dist/* --target "$GITHUB_SHA" --title 'LocalCutout 2.0 · Free' --notes-file RELEASE.md --latest
+          gh release create v2.0-windows dist/* --target "$GITHUB_SHA" --title 'LocalCutout 2.0' --notes-file RELEASE.md --latest

@@ -96,7 +96,7 @@ class Releases:
                     raise ValueError('Invalid file name')
             m = json.loads(archive.read('manifest.json'))
             if (m['id'] != 'com.riva.localcutout.local14' or m['host']['app'] != 'PS'
-                    or m['main'] not in archive.namelist() or number(m['version']) <= (2,0,20)
+                    or m['main'] not in archive.namelist() or number(m['version']) <= (2,0,21)
                     or archive.testzip() is not None):
                 raise ValueError('Invalid panel')
             return data, m['host']['minVersion']

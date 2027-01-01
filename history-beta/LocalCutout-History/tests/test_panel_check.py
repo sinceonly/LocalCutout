@@ -46,7 +46,7 @@ def test_install_and_releases(tmp_path,monkeypatch):
     buf=io.BytesIO()
     with zipfile.ZipFile(panel) as src,zipfile.ZipFile(buf,'w') as dst:
         for name in src.namelist():
-            dst.writestr(name,src.read(name).replace(b'2.0.20',b'2.0.21'))
+            dst.writestr(name,src.read(name).replace(b'2.0.21',b'2.0.22'))
     data=buf.getvalue()
     asset=dict(id=33,name='LocalCutout-PS-2.1.ccx',state='uploaded',digest='sha256:'+hashlib.sha256(data).hexdigest())
     item=dict(draft=False,prerelease=False,assets=[asset],body='zh: 测试更新\nen: Test update')

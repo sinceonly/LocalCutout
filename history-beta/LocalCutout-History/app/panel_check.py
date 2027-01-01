@@ -13,7 +13,7 @@ from fastapi import HTTPException, Request, Response
 
 ROOT = Path(__file__).resolve().parents[1]
 PANEL = ROOT / 'LocalCutout-PS-2.0.ccx'
-EXPECTED = '3bf5b4a72728b1e4e2f904ddd2f4e116aa6f8f810f3c8d502c0771e86a73d7a8'
+EXPECTED = 'ef017d90590d236c541106e008c4e7bc67560e86a11670a994ac95a313799fc2'
 
 
 def package():

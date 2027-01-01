@@ -2,16 +2,16 @@
 
 <img src="plugin/brand.png" width="94" alt="LocalCutout" />
 
-<h1>LocalCutout 2.0 · 免费版</h1>
+<h1>LocalCutout 2.0</h1>
 
 <p><strong>在本机批量去背景，在 Photoshop 里生成可编辑蒙版。</strong><br>
 Local background removal for Windows and Photoshop.</p>
 
 <p>
-<a href="https://github.com/sinceonly/LocalCutout/releases/download/v2.0-free/LocalCutout-2.0-Windows-x64-Setup.zip"><strong>下载 Windows 版</strong></a> &nbsp; · &nbsp;
+<a href="https://github.com/sinceonly/LocalCutout/releases/download/v2.0-windows/LocalCutout-2.0-Windows-x64-Setup.zip"><strong>下载 Windows 版</strong></a> &nbsp; · &nbsp;
 <a href="https://www.youtube.com/watch?v=NKPQ2SWRTDk">观看演示</a> &nbsp; · &nbsp;
 <a href="#install">安装与升级</a> &nbsp; · &nbsp;
-<a href="https://github.com/sinceonly/LocalCutout/releases/tag/v2.0-free">更新日志</a> &nbsp; · &nbsp;
+<a href="https://github.com/sinceonly/LocalCutout/releases/tag/v2.0-windows">更新日志</a> &nbsp; · &nbsp;
 <a href="#english">English</a>
 </p>
 
@@ -25,9 +25,9 @@ Local background removal for Windows and Photoshop.</p>
 
 </div>
 
-## 免费版有哪些变化？
+## 2.0 有哪些变化？
 
-工作台与 Photoshop 统一使用 **BiRefNet Lite**。免费使用，不限处理次数。已有历史记录和本机模型文件可保留，旧批次重试时使用 Lite。
+工作台与 Photoshop 统一使用 **BiRefNet Lite**。不限处理次数。已有历史记录和本机模型文件可保留，旧批次重试时使用 Lite。
 
 | 工作场景 | 现在可以做什么 |
 | --- | --- |
@@ -42,7 +42,7 @@ Local background removal for Windows and Photoshop.</p>
 
 ## 安装与升级
 
-**第一次使用，下载 [LocalCutout 2.0 完整安装包](https://github.com/sinceonly/LocalCutout/releases/download/v2.0-free/LocalCutout-2.0-Windows-x64-Setup.zip)**（约 112 MB）。支持 Windows 10 / 11 x64，已内置运行环境和 Photoshop 插件。只使用网页工作台时无需安装 Photoshop。
+**第一次使用，下载 [LocalCutout 2.0 完整安装包](https://github.com/sinceonly/LocalCutout/releases/download/v2.0-windows/LocalCutout-2.0-Windows-x64-Setup.zip)**（约 112 MB）。支持 Windows 10 / 11 x64，已内置运行环境和 Photoshop 插件。只使用网页工作台时无需安装 Photoshop。
 
 1. 解压 ZIP，运行 Setup。首次启动时保持联网，唯一的 Lite 模型会在后台下载，约 224 MB，之后可复用本机缓存。
 2. 双击系统托盘图标打开工作台。拖入图片，点击「开始抠图」，检查边缘后导出透明 PNG 或整批 ZIP。
@@ -51,9 +51,9 @@ Local background removal for Windows and Photoshop.</p>
 <details>
 <summary><strong>已安装 LocalCutout？下载小体积更新包</strong></summary>
 
-先保存工作，备份安装目录中的 `data` 文件夹。关闭 Photoshop，从托盘退出 LocalCutout，再解压并运行 [2.0 更新包](https://github.com/sinceonly/LocalCutout/releases/download/v2.0-free/LocalCutout-2.0-Windows-x64-Update.zip)（约 673 KB）。如提示缺少兼容运行环境，请使用完整安装包。
+先保存工作，备份安装目录中的 `data` 文件夹。关闭 Photoshop，从托盘退出 LocalCutout，再解压并运行 [2.0 更新包](https://github.com/sinceonly/LocalCutout/releases/download/v2.0-windows/LocalCutout-2.0-Windows-x64-Update.zip)（约 680 KB）。如提示缺少兼容运行环境，请使用完整安装包。
 
-**先更新桌面端，再安装内置插件。** 旧版插件中心可能找不到新版。已升级桌面端的用户也可[单独下载 Photoshop 插件](https://github.com/sinceonly/LocalCutout/releases/download/v2.0-free/LocalCutout-PS-2.0.ccx)。Adobe 安装时可能显示内部版本 2.0.20。
+**先更新桌面端，再安装内置插件。** 旧版插件中心可能找不到新版。已升级桌面端的用户也可[单独下载 Photoshop 插件](https://github.com/sinceonly/LocalCutout/releases/download/v2.0-windows/LocalCutout-PS-2.0.ccx)。Adobe 安装时可能显示内部版本 2.0.21。
 
 </details>
 
@@ -62,7 +62,7 @@ Local background removal for Windows and Photoshop.</p>
 
 图片在本机处理。历史记录保存在本机，删除批次前请先导出重要结果。首次获取模型和主动检查插件更新需要联网。
 
-Windows 安装程序和更新程序尚未进行代码签名。请从本仓库下载，对照 [SHA-256 校验清单](https://github.com/sinceonly/LocalCutout/releases/download/v2.0-free/LocalCutout-2.0-SHA256.txt) 检查文件。无需关闭 Windows 安全防护。
+Windows 安装程序和更新程序尚未进行代码签名。请从本仓库下载，对照 [SHA-256 校验清单](https://github.com/sinceonly/LocalCutout/releases/download/v2.0-windows/LocalCutout-2.0-SHA256.txt) 检查文件。无需关闭 Windows 安全防护。
 
 </details>
 
@@ -70,7 +70,9 @@ Windows 安装程序和更新程序尚未进行代码签名。请从本仓库下
 
 ## English
 
-**[Download LocalCutout 2.0 for Windows x64](https://github.com/sinceonly/LocalCutout/releases/download/v2.0-free/LocalCutout-2.0-Windows-x64-Setup.zip)** · [Update an existing installation](https://github.com/sinceonly/LocalCutout/releases/download/v2.0-free/LocalCutout-2.0-Windows-x64-Update.zip) · [Release notes](https://github.com/sinceonly/LocalCutout/releases/tag/v2.0-free)
+Use **Feedback** in the workspace or Photoshop panel to open an email draft. No images or logs are attached automatically.
+
+**[Download LocalCutout 2.0 for Windows x64](https://github.com/sinceonly/LocalCutout/releases/download/v2.0-windows/LocalCutout-2.0-Windows-x64-Setup.zip)** · [Update an existing installation](https://github.com/sinceonly/LocalCutout/releases/download/v2.0-windows/LocalCutout-2.0-Windows-x64-Update.zip) · [Release notes](https://github.com/sinceonly/LocalCutout/releases/tag/v2.0-windows)
 
 Retry failed images without reselecting files. Export diagnostics from the top bar. Process images locally in batches, compare edges and export transparent PNGs or a ZIP. The Photoshop panel creates editable masks. Automatic mode tries fast removal for suitable white backgrounds and uses AI for more complex images.
 
@@ -79,6 +81,9 @@ Retry failed images without reselecting files. Export diagnostics from the top b
 - **Low memory** allows fast removal on eligible layers. AI needs at least 2 GiB available RAM. Retry skipped layers after freeing memory.
 
 ## 项目与反馈
+
+在工作台右上角或 Photoshop 面板点击「问题反馈」，打开邮件草稿。也可直接写信至 [kristenstella688@gmail.com](mailto:kristenstella688@gmail.com?subject=Local%20cutout%E9%97%AE%E9%A2%98%E5%8F%8D%E9%A6%88)，请统一使用主题 **Local cutout问题反馈**。图片和日志不会自动附加。
+
 
 [反馈问题](https://github.com/sinceonly/LocalCutout/issues) · [构建说明](BUILD.md) · [第三方组件](history-beta/LocalCutout-History/THIRD_PARTY_NOTICES.md)
 

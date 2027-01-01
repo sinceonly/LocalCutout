@@ -25,7 +25,7 @@ function renderMode(){
 }
 $('force').addEventListener('change',renderMode);
 function renderLanguage(){
- renderMode(); settingsLabel(); const names={authorize:['Reconnect','重新连接'],manual:['Use a pairing code','备用配对码'],support:['♡','♡'],probe:['Reconnect','重新连接'],tip:['Right-click the LocalCutout tray icon → Copy Photoshop pairing code','右键 LocalCutout 托盘图标 → 复制 Photoshop 配对码'],pair:['Connect','连接本机引擎'],go:['Remove background','一键抠图'],stop:['Cancel batch','取消当前批次'],note:['Creates an editable layer mask','生成可编辑的图层蒙版'],connect:['Reconnect','重新连接'],lang:['中文','EN']};
+ renderMode(); settingsLabel(); const names={feedback:['Feedback','问题反馈'],'fb-to':['Email','邮箱'],'fb-subject':['Subject','主题'],'fb-mail':['Open email draft','打开邮件草稿'],'fb-close':['Close','关闭'],'fb-tip':['No images or logs attached.','不会自动附加图片或日志。'],authorize:['Reconnect','重新连接'],manual:['Use a pairing code','备用配对码'],support:['♡','♡'],probe:['Reconnect','重新连接'],tip:['Right-click the LocalCutout tray icon → Copy Photoshop pairing code','右键 LocalCutout 托盘图标 → 复制 Photoshop 配对码'],pair:['Connect','连接本机引擎'],go:['Remove background','一键抠图'],stop:['Cancel batch','取消当前批次'],note:['Creates an editable layer mask','生成可编辑的图层蒙版'],connect:['Reconnect','重新连接'],lang:['中文','EN']};
  for(const id of Object.keys(names))if($(id))$(id).textContent=names[id][chinese?1:0];
  if($('code').setAttribute)$('code').setAttribute('placeholder',LC('Paste 32-character code','粘贴 32 位配对码'));
 }
@@ -359,7 +359,7 @@ for(const id of ['gear','settings'])$(id).addEventListener('click',()=>{
  settingsLabel();
  if(expanded)$('extras').scrollIntoView?.({block:'nearest'});
 });
-for(const id of ['settings','gear','go','stop','lang','probe','pair','manual','authorize','support','support-close']){
+for(const id of ['settings','gear','go','stop','lang','probe','pair','manual','authorize','support','support-close','feedback','fb-mail','fb-close']){
  const el=$(id);
  el.addEventListener('keydown',e=>{if(!el.disabled&&(e.key==='Enter'||e.key===' ')){e.preventDefault();el.click()}});
 }
@@ -377,3 +377,19 @@ $('lang').addEventListener('click',()=>{
 // Only explicit clicks reveal the QR code; no startup or task hooks.
 $('support').addEventListener('click',()=>{$('support-popup').style.display='block'});
 $('support-close').addEventListener('click',()=>{$('support-popup').style.display='none'});
+
+$('feedback').addEventListener('click',()=>{
+ $('fb-box').style.display='flex';
+ $('fb-box').scrollIntoView?.({block:'nearest'});
+});
+$('fb-close').addEventListener('click',()=>{$('fb-box').style.display='none'});
+$('fb-mail').addEventListener('click',async()=>{
+ const body=LC('Steps:\r\nWhat happened:\r\nExpected result:','操作步骤：\r\n遇到的问题：\r\n预期效果：')+'\r\n\r\nLocalCutout 2.0 · Photoshop';
+ const url='mailto:kristenstella688@gmail.com?subject='+encodeURIComponent('Local cutout问题反馈')+'&body='+encodeURIComponent(body);
+ try{
+  const error=await require('uxp').shell.openExternal(url,LC('Open a feedback draft in your email app.','在邮件应用中打开问题反馈草稿。'));
+  if(error)throw Error();
+ }catch{
+  $('fb-tip').textContent=LC('Use the address and subject above in webmail.','请复制上方邮箱和主题，用网页邮箱发送。');
+ }
+});

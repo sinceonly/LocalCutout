@@ -54,7 +54,7 @@
  const ai=settings.querySelector('h2');
  ai.textContent=t('AI 抠图设置','AI cutout');
  ai.append($('status'));
- settings.querySelector('label[for=model]').textContent=t('识别模型 · 免费版','Model · Free');
+ settings.querySelector('label[for=model]').textContent=t('识别模型','Model');
  const edge=node('details','edge');
  $('edge').before(edge);
  edge.append(node('summary','',t('边缘优化选项','Edge refinement')),settings.querySelector('label[for=edge]'),$('edge'),$('edge-help'));
@@ -148,3 +148,58 @@
  document.getElementById('cancel').after(notice);
 })();
 
+// Feedback stays local until the user sends the draft in their mail client.
+(()=>{
+ const zh=document.documentElement.lang==='zh-CN', t=(cn,en)=>zh?cn:en;
+ const email='kristenstella688@gmail.com', subject='Local cutout问题反馈';
+ const body=t('使用位置：工作台 / Photoshop 插件\r\n操作步骤：\r\n遇到的问题：\r\n预期效果：','Where: Workspace / Photoshop panel\r\nSteps:\r\nWhat happened:\r\nExpected result:')+'\r\n\r\nLocalCutout 2.0 · Windows';
+ const dialog=document.createElement('dialog');
+ dialog.id='feedback-dialog';dialog.setAttribute('aria-labelledby','feedback-title');
+ dialog.innerHTML='<form method="dialog"><button value="close">×</button></form><h2 id="feedback-title"></h2><p></p><div class="fb-fields"></div><a class="fb-write"></a><small></small><a href="/api/diagnostics" download class="fb-export"></a><div role="status"></div>';
+ const style=document.createElement('style');
+ style.textContent=`
+ .lc-feedback{order:1;color:var(--blue);border-radius:24px;padding:6px 10px;font-size:13px;white-space:nowrap}
+ .lc-failure .lc-feedback{border:0;padding:0;background:none;text-decoration:underline;text-underline-offset:3px}
+ #feedback-dialog{width:min(425px,94vw);border:1px solid #e1e8f6;border-radius:20px;padding:24px;color:var(--ink);background:white;box-shadow:0 18px 60px #14243b33}
+ #feedback-dialog::backdrop{background:#14243b50}
+ #feedback-dialog form{position:absolute;right:11px;top:10px}
+ #feedback-dialog form button{font-size:21px;border:0;padding:3px 9px}
+ #feedback-dialog h2{font-size:18px;margin:0 0 12px}
+ #feedback-dialog p,#feedback-dialog small{display:block;line-height:1.6;color:#465570;margin:8px 0;font-size:13px}
+ .fb-fields{margin:14px 0;background:#f4f7ff;border-radius:12px;padding:6px 12px}
+ .fb-fields label{display:flex;align-items:center;gap:6px;font-size:13px;padding:7px 0}
+ .fb-fields input{min-width:0;width:100%;flex:1;color:var(--ink);background:transparent;border:0;font:inherit}
+ .fb-fields button{font-size:12px;color:var(--blue);border-radius:20px;padding:5px 10px}
+ .fb-write{display:block;background:var(--blue);color:white!important;font-size:14px;padding:10px;text-decoration:none;text-align:center;border-radius:24px}
+ .fb-export,#feedback-dialog [role=status]{font-size:13px;color:var(--blue)}
+ @media(max-width:1460px){header{gap:6px}header #size{display:none}header #filename{max-width:10vw}}
+ @media(max-width:1260px){header .local{display:none}header .lc-logs{margin-left:auto}header #locale{margin-left:0}}
+ @media(max-width:1090px){header .file-info{display:none}}
+ @media(max-width:570px){header{flex-wrap:wrap;height:auto}header .brand{width:100%;justify-content:center}header .lc-logs{margin-left:0}header .lc-feedback{font-size:12px;padding:5px 7px}}
+ `;
+ document.head.append(style);document.body.append(dialog);
+ const q=s=>dialog.querySelector(s);
+ q('form button').setAttribute('aria-label',t('关闭','Close'));
+ q('h2').textContent=t('问题反馈','Send feedback');
+ q('p').textContent=t('请描述操作步骤和遇到的问题。未设置邮件应用时，可复制邮箱和主题，用网页邮箱发送。','Describe what happened and how to reproduce it. For webmail, copy the address and subject below.');
+ for(const [caption,value] of [[t('邮箱','To'),email],[t('主题','Subject'),subject]]){
+  const row=document.createElement('label'),field=document.createElement('input'),btn=document.createElement('button');
+  field.readOnly=true;field.value=value;field.setAttribute('aria-label',caption);
+  btn.type='button';btn.textContent=t('复制','Copy');btn.setAttribute('aria-label',t('复制','Copy ')+caption);
+  btn.onclick=async()=>{
+   field.focus();field.select();
+   try{await navigator.clipboard.writeText(value);q('[role=status]').textContent=caption+t('已复制',' copied');}
+   catch{q('[role=status]').textContent=t('已选中，请按 Ctrl+C 复制。','Press Ctrl+C to copy the selected text.')}
+  };
+  row.append(caption,field,btn);q('.fb-fields').append(row);
+ }
+ q('.fb-write').href='mailto:'+email+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+ q('.fb-write').textContent=t('打开邮件草稿','Open email draft');
+ q('small').textContent=t('图片和日志不会自动附加。如需提供日志，请先检查其中的文件路径和隐私信息。','No images or logs are attached automatically. Review any logs before sharing.');
+ q('.fb-export').textContent=t('导出错误日志','Export logs');
+ for(const target of [document.querySelector('header'),document.querySelector('.lc-failure')]){
+  const btn=document.createElement('button');btn.type='button';btn.className='lc-feedback';btn.textContent=t('问题反馈','Feedback');
+  btn.onclick=()=>{q('[role=status]').textContent='';dialog.showModal()};
+  if(target.tagName==='HEADER')document.getElementById('locale').before(btn);else target.append(btn);
+ }
+})();
